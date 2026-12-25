@@ -1,13 +1,9 @@
+import type { Sealed } from '../../shared/api.ts'
 import { fromBase64Url, randomBytes, toBase64Url, utf8, type Bytes } from './bytes.ts'
 
 export const CRYPTO_VERSION = 1
 
-/** Encrypted data as it is stored on the server. */
-export interface Sealed {
-  ciphertext: string
-  iv: string
-  cryptoVersion: number
-}
+export type { Sealed }
 
 /** Which copy of the vault key this is. */
 export type WrapPurpose = 'password' | 'recovery'

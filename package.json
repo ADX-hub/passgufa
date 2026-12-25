@@ -3,26 +3,37 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": "^24.7.0 || >=26.0.0"
+  },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "cf workers types && tsc -b && vite build",
+    "types": "cf workers types",
     "lint": "oxlint",
     "test": "vitest run",
     "preview": "vite preview",
+    "setup:local": "node scripts/setup-local.mjs",
+    "db:generate": "drizzle-kit generate",
     "deploy": "cf deploy"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "^6.0.0",
+    "drizzle-orm": "^0.45.4",
     "hash-wasm": "^4.13.0",
+    "hono": "^5.0.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.0",
+    "@cloudflare/vitest-plugin": "^1.13.2",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "cf": "^1.4.0",
+    "drizzle-kit": "^0.31.11",
     "oxlint": "^1.98.0",
     "typescript": "~7.1.2",
     "vite": "^8.4.5",

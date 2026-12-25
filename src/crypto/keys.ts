@@ -1,14 +1,9 @@
+import type { KdfSettings } from '../../shared/api.ts'
 import { runArgon2id } from './argon2.ts'
 import { fromBase64Url, randomBytes, toBase64Url, utf8, type Bytes } from './bytes.ts'
 import { decodeRecoveryKey } from './recoveryKey.ts'
 
-/** Argon2id settings, stored by the server beside each user. */
-export interface KdfSettings {
-  salt: string
-  memoryKib: number
-  iterations: number
-  parallelism: number
-}
+export type { KdfSettings }
 
 export interface DerivedKeys {
   /** Sent to the server to prove knowledge of the secret. Base64url, 256 bits. */
