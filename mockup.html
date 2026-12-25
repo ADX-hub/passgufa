@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Password manager</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F2F5F4; color: #14211D; font-family: Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.4">
+
+<sc-if value="{{ isLogin }}" hint-placeholder-val="{{ true }}">
+<div style="height: 844px; box-sizing: border-box; padding: 96px 24px 32px; display: flex; flex-direction: column; gap: 20px">
+<svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="15" fill="#0B5D4A"></rect><circle cx="26" cy="22" r="6" fill="none" stroke="#fff" stroke-width="3"></circle><path d="M26 28v11M26 34h6" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 32px; line-height: 1.15; font-weight: 700">{{ authTitle }}</h1>
+<p style="margin: 0; color: #55635D">{{ authSub }}</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="who" style="font-size: 14px; font-weight: 600">Username or phone number</label>
+<input id="who" type="text" autocomplete="off" value="{{ who }}" onChange="{{ setWho }}" style="height: 52px; box-sizing: border-box; border: 1px solid #84938C; border-radius: 12px; background: #fff; padding: 0 16px; font: inherit; color: #14211D">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="master" style="font-size: 14px; font-weight: 600">Password</label>
+<input id="master" type="password" autocomplete="off" value="{{ master }}" onChange="{{ setMaster }}" style="height: 52px; box-sizing: border-box; border: 1px solid #84938C; border-radius: 12px; background: #fff; padding: 0 16px; font: inherit; color: #14211D">
+<sc-if value="{{ isSignup }}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #55635D">At least 12 characters. A few random words work well.</span></sc-if>
+</div>
+<sc-if value="{{ authError }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 15px; font-weight: 500; color: #A32A1E">{{ authError }}</p></sc-if>
+<button onClick="{{ submitAuth }}" style="height: 54px; border: 0; border-radius: 12px; background: #0B5D4A; color: #fff; font: inherit; font-weight: 600; cursor: pointer">{{ authButton }}</button>
+<button onClick="{{ toggleAuth }}" style="height: 44px; border: 0; background: transparent; color: #0B5D4A; font: inherit; font-weight: 600; cursor: pointer">{{ authSwitch }}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ isRecovery }}" hint-placeholder-val="{{ false }}">
+<div style="height: 844px; box-sizing: border-box; padding: 96px 24px 32px; display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0; font-size: 32px; line-height: 1.15; font-weight: 700">Save your recovery key</h1>
+<p style="margin: 0; color: #55635D">If you forget your password, this key is the only way back in. We can't reset it for you, and we won't show it again.</p>
+<div style="background: #14211D; color: #fff; border-radius: 16px; padding: 24px; font-family: ui-monospace, Menlo, monospace; font-size: 20px; line-height: 1.7; text-align: center">DEMO-7KQ2-M9XF<br>4TRA-W8HN-3VCE</div>
+<button onClick="{{ copyKey }}" style="height: 52px; border: 1px solid #0B5D4A; border-radius: 12px; background: #fff; color: #0B5D4A; font: inherit; font-weight: 600; cursor: pointer">Copy key</button>
+<button onClick="{{ goHome }}" style="height: 54px; border: 0; border-radius: 12px; background: #0B5D4A; color: #fff; font: inherit; font-weight: 600; cursor: pointer">I've saved it</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ false }}">
+<div style="height: 844px; box-sizing: border-box; overflow-y: auto; padding: 36px 20px 100px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h1 style="margin: 0; font-size: 30px; font-weight: 700">My passwords</h1>
+<button onClick="{{ lock }}" style="height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: #DDE6E2; color: #14211D; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Lock</button>
+</div>
+<input type="search" aria-label="Search passwords" placeholder="Search" autocomplete="off" value="{{ query }}" onChange="{{ setQuery }}" style="height: 48px; flex-shrink: 0; box-sizing: border-box; border: 1px solid #84938C; border-radius: 12px; background: #fff; padding: 0 16px; font: inherit; color: #14211D">
+<sc-if value="{{ showSections }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{ sections }}" as="s" hint-placeholder-count="3">
+<button onClick="{{ s.open }}" style="border: 0; border-radius: 18px; background: #fff; padding: 18px; display: flex; flex-direction: column; gap: 14px; text-align: left; font: inherit; color: inherit; cursor: pointer">
+<span style="display: flex; align-items: center; gap: 12px; width: 100%">
+<sc-if value="{{ s.img }}" hint-placeholder-val="{{ false }}"><img src="{{ s.img }}" alt="" style="width: 40px; height: 40px; border-radius: 12px; object-fit: cover"></sc-if>
+<span style="flex: 1; min-width: 0; font-size: 19px; font-weight: 600; overflow-wrap: anywhere">{{ s.name }}</span>
+<span style="font-size: 15px; color: #55635D">{{ s.count }}</span>
+</span>
+<sc-if value="{{ s.hasApps }}" hint-placeholder-val="{{ true }}">
+<span style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ s.apps }}" as="a" hint-placeholder-count="3">
+<sc-if value="{{ a.img }}" hint-placeholder-val="{{ false }}"><img src="{{ a.img }}" alt="{{ a.name }}" style="width: 40px; height: 40px; border-radius: 11px; object-fit: cover"></sc-if>
+<sc-if value="{{ a.noImg }}" hint-placeholder-val="{{ true }}"><span style="width: 40px; height: 40px; border-radius: 11px; background: {{ a.color }}; color: #fff; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ a.mark }}</span></sc-if>
+</sc-for>
+</span>
+</sc-if>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ showResults }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ results }}" as="r" hint-placeholder-count="2">
+<button onClick="{{ r.open }}" style="border: 0; border-radius: 14px; background: #fff; padding: 14px 16px; display: flex; flex-direction: column; text-align: left; font: inherit; color: inherit; cursor: pointer"><span style="font-weight: 600">{{ r.name }}</span><span style="font-size: 14px; color: #55635D">{{ r.where }}</span></button>
+</sc-for>
+<sc-if value="{{ noResults }}" hint-placeholder-val="{{ false }}"><p style="margin: 12px 0; color: #55635D">Nothing matches that search.</p></sc-if>
+</div>
+</sc-if>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 24px; background: #F2F5F4"><button onClick="{{ newSection }}" style="width: 100%; height: 54px; border: 0; border-radius: 12px; background: #0B5D4A; color: #fff; font: inherit; font-weight: 600; cursor: pointer">New section</button></div>
+</sc-if>
+
+<sc-if value="{{ isSection }}" hint-placeholder-val="{{ false }}">
+<div style="height: 844px; box-sizing: border-box; overflow-y: auto; padding: 28px 20px 100px; display: flex; flex-direction: column; gap: 18px">
+<button onClick="{{ goHome }}" style="align-self: flex-start; height: 44px; flex-shrink: 0; border: 0; background: transparent; padding: 0; color: #0B5D4A; font: inherit; font-weight: 600; cursor: pointer">‹ All sections</button>
+<div style="display: flex; align-items: center; gap: 14px">
+<sc-if value="{{ sec.img }}" hint-placeholder-val="{{ false }}"><img src="{{ sec.img }}" alt="" style="width: 56px; height: 56px; border-radius: 16px; object-fit: cover"></sc-if>
+<input aria-label="Section name" value="{{ sec.name }}" onChange="{{ renameSec }}" style="flex: 1; min-width: 0; height: 48px; border: 0; border-bottom: 1px solid #84938C; background: transparent; padding: 0; font: inherit; font-size: 28px; font-weight: 700; color: #14211D">
+</div>
+<label style="position: relative; align-self: flex-start; min-height: 44px; display: flex; align-items: center; color: #0B5D4A; font-size: 15px; font-weight: 600; cursor: pointer">{{ sec.picLabel }}<input type="file" accept="image/*" aria-label="Section picture" onChange="{{ picSec }}" style="position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer"></label>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{ sec.apps }}" as="a" hint-placeholder-count="4">
+<button onClick="{{ a.open }}" style="border: 0; border-radius: 18px; background: #fff; padding: 18px; min-height: 148px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; text-align: left; font: inherit; color: inherit; cursor: pointer">
+<sc-if value="{{ a.img }}" hint-placeholder-val="{{ false }}"><img src="{{ a.img }}" alt="" style="width: 52px; height: 52px; border-radius: 14px; object-fit: cover"></sc-if>
+<sc-if value="{{ a.noImg }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="width: 52px; height: 52px; border-radius: 14px; background: {{ a.color }}; color: #fff; font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ a.mark }}</span></sc-if>
+<span style="display: flex; flex-direction: column"><span style="font-size: 17px; font-weight: 600; overflow-wrap: anywhere">{{ a.name }}</span><span style="font-size: 14px; color: #55635D">{{ a.count }}</span></span>
+</button>
+</sc-for>
+</div>
+<sc-if value="{{ sec.empty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: #55635D">Nothing here yet. Add the first app or website for this section.</p></sc-if>
+<button onClick="{{ delSec }}" style="height: 44px; flex-shrink: 0; border: 0; background: transparent; color: #A32A1E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Delete section</button>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 24px; background: #F2F5F4"><button onClick="{{ newApp }}" style="width: 100%; height: 54px; border: 0; border-radius: 12px; background: #0B5D4A; color: #fff; font: inherit; font-weight: 600; cursor: pointer">Add app</button></div>
+</sc-if>
+
+<sc-if value="{{ isApp }}" hint-placeholder-val="{{ false }}">
+<div style="height: 844px; box-sizing: border-box; overflow-y: auto; padding: 28px 20px 100px; display: flex; flex-direction: column; gap: 18px">
+<button onClick="{{ backToSec }}" style="align-self: flex-start; height: 44px; flex-shrink: 0; border: 0; background: transparent; padding: 0; color: #0B5D4A; font: inherit; font-weight: 600; text-align: left; cursor: pointer">‹ {{ sec.name }}</button>
+<div style="display: flex; align-items: center; gap: 16px">
+<sc-if value="{{ app.img }}" hint-placeholder-val="{{ false }}"><img src="{{ app.img }}" alt="" style="width: 72px; height: 72px; border-radius: 20px; object-fit: cover"></sc-if>
+<sc-if value="{{ app.noImg }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="width: 72px; height: 72px; flex-shrink: 0; border-radius: 20px; background: {{ app.color }}; color: #fff; font-size: 26px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ app.mark }}</span></sc-if>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<input aria-label="App name" value="{{ app.name }}" onChange="{{ renameApp }}" style="width: 100%; box-sizing: border-box; height: 42px; border: 0; border-bottom: 1px solid #84938C; background: transparent; padding: 0; font: inherit; font-size: 25px; font-weight: 700; color: #14211D">
+<label style="position: relative; align-self: flex-start; min-height: 44px; display: flex; align-items: center; color: #0B5D4A; font-size: 15px; font-weight: 600; cursor: pointer">Change picture<input type="file" accept="image/*" aria-label="App picture" onChange="{{ picApp }}" style="position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer"></label>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ app.accounts }}" as="c" hint-placeholder-count="3">
+<button onClick="{{ c.open }}" style="min-height: 72px; border: 0; border-radius: 16px; background: #fff; padding: 14px 18px; display: flex; flex-direction: column; justify-content: center; text-align: left; font: inherit; color: inherit; cursor: pointer"><span style="font-size: 17px; font-weight: 600; overflow-wrap: anywhere">{{ c.name }}</span><span style="font-size: 14px; color: #55635D; overflow-wrap: anywhere">{{ c.hint }}</span></button>
+</sc-for>
+</div>
+<sc-if value="{{ app.empty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: #55635D">No accounts yet. You can add as many as you like.</p></sc-if>
+<button onClick="{{ delApp }}" style="height: 44px; flex-shrink: 0; border: 0; background: transparent; color: #A32A1E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Delete app</button>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 24px; background: #F2F5F4"><button onClick="{{ newAccount }}" style="width: 100%; height: 54px; border: 0; border-radius: 12px; background: #0B5D4A; color: #fff; font: inherit; font-weight: 600; cursor: pointer">Add account</button></div>
+</sc-if>
+
+<sc-if value="{{ isAccount }}" hint-placeholder-val="{{ false }}">
+<div style="height: 844px; box-sizing: border-box; overflow-y: auto; padding: 28px 20px 100px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<button onClick="{{ backToApp }}" style="height: 44px; border: 0; background: transparent; padding: 0; color: #0B5D4A; font: inherit; font-weight: 600; cursor: pointer">‹ {{ app.name }}</button>
+<button onClick="{{ toggleEdit }}" style="height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: #DDE6E2; color: #14211D; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">{{ editLabel }}</button>
+</div>
+<sc-if value="{{ viewing }}" hint-placeholder-val="{{ true }}">
+<h1 style="margin: 0 0 6px; font-size: 28px; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere">{{ acc.name }}</h1>
+<sc-for list="{{ acc.fields }}" as="f" hint-placeholder-count="3">
+<div style="background: #fff; border-radius: 16px; padding: 12px 8px 12px 18px; display: flex; align-items: center; gap: 4px">
+<div style="flex: 1; min-width: 0"><div style="font-size: 14px; color: #55635D">{{ f.label }}</div><div style="font-size: 17px; font-weight: 500; white-space: pre-line; overflow-wrap: anywhere">{{ f.shown }}</div></div>
+<sc-if value="{{ f.isPass }}" hint-placeholder-val="{{ false }}"><button onClick="{{ f.reveal }}" aria-label="{{ f.revealAria }}" style="min-width: 52px; height: 44px; border: 0; background: transparent; color: #0B5D4A; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">{{ f.revealText }}</button></sc-if>
+<button onClick="{{ f.copy }}" aria-label="{{ f.copyAria }}" style="min-width: 56px; height: 44px; border: 0; background: transparent; color: #0B5D4A; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Copy</button>
+</div>
+</sc-for>
+<sc-if value="{{ acc.empty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: #55635D">This account has no details yet. Tap Add field to choose what to save.</p></sc-if>
+</sc-if>
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}">
+<input aria-label="Account name" placeholder="Account name" value="{{ acc.name }}" onChange="{{ renameAcc }}" style="height: 48px; flex-shrink: 0; border: 0; border-bottom: 1px solid #84938C; background: transparent; padding: 0; font: inherit; font-size: 26px; font-weight: 700; color: #14211D">
+<sc-for list="{{ acc.fields }}" as="f" hint-placeholder-count="3">
+<div style="background: #fff; border-radius: 16px; padding: 8px 14px 14px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; min-height: 44px">
+<sc-if value="{{ f.isCustom }}" hint-placeholder-val="{{ false }}"><input aria-label="Field name" value="{{ f.label }}" onChange="{{ f.setLabel }}" style="flex: 1; min-width: 0; height: 40px; border: 0; border-bottom: 1px solid #84938C; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: #14211D"></sc-if>
+<sc-if value="{{ f.notCustom }}" hint-placeholder-val="{{ true }}"><label for="{{ f.id }}" style="flex: 1; font-size: 14px; font-weight: 600">{{ f.label }}</label></sc-if>
+<button onClick="{{ f.up }}" aria-label="{{ f.upAria }}" style="width: 44px; height: 44px; border: 0; background: transparent; color: #55635D; cursor: pointer"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 15V3M4 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+<button onClick="{{ f.remove }}" aria-label="{{ f.removeAria }}" style="width: 44px; height: 44px; border: 0; background: transparent; color: #A32A1E; cursor: pointer"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button>
+</div>
+<sc-if value="{{ f.isNote }}" hint-placeholder-val="{{ false }}"><textarea id="{{ f.id }}" value="{{ f.value }}" onChange="{{ f.change }}" rows="3" style="border: 1px solid #84938C; border-radius: 10px; padding: 10px 12px; font: inherit; color: #14211D; resize: none"></textarea></sc-if>
+<sc-if value="{{ f.notNote }}" hint-placeholder-val="{{ true }}"><input id="{{ f.id }}" aria-label="{{ f.label }}" autocomplete="off" value="{{ f.value }}" onChange="{{ f.change }}" style="height: 46px; box-sizing: border-box; border: 1px solid #84938C; border-radius: 10px; padding: 0 12px; font: inherit; color: #14211D"></sc-if>
+<sc-if value="{{ f.isPass }}" hint-placeholder-val="{{ false }}"><button onClick="{{ f.generate }}" style="align-self: flex-start; height: 44px; border: 0; background: transparent; padding: 0; color: #0B5D4A; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Generate a strong password</button></sc-if>
+</div>
+</sc-for>
+<button onClick="{{ delAcc }}" style="height: 44px; flex-shrink: 0; border: 0; background: transparent; color: #A32A1E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Delete account</button>
+</sc-if>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 24px; background: #F2F5F4"><button onClick="{{ openPicker }}" style="width: 100%; height: 54px; border: 0; border-radius: 12px; background: #0B5D4A; color: #fff; font: inherit; font-weight: 600; cursor: pointer">Add field</button></div>
+</sc-if>
+
+<sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(20,33,29,.5); display: flex; flex-direction: column; justify-content: flex-end">
+<button onClick="{{ closeSheet }}" aria-label="Close" style="flex: 1; border: 0; background: transparent; cursor: pointer"></button>
+<div role="dialog" aria-label="{{ sheetTitle }}" style="background: #fff; border-radius: 24px 24px 0 0; padding: 24px 20px 28px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 700">{{ sheetTitle }}</h2>
+<sc-if value="{{ hasChoices }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ choices }}" as="o" hint-placeholder-count="6">
+<button onClick="{{ o.pick }}" style="height: 52px; border: 0; border-radius: 12px; background: #E9EFEC; color: #14211D; font: inherit; font-weight: 600; cursor: pointer">{{ o.name }}</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ needsName }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="newname" style="font-size: 14px; font-weight: 600">{{ nameLabel }}</label>
+<input id="newname" autocomplete="off" value="{{ draft }}" onChange="{{ setDraft }}" style="height: 52px; box-sizing: border-box; border: 1px solid #84938C; border-radius: 12px; padding: 0 16px; font: inherit; color: #14211D">
+</div>
+<button onClick="{{ create }}" style="height: 54px; border: 0; border-radius: 12px; background: #0B5D4A; color: #fff; font: inherit; font-weight: 600; cursor: pointer">Create</button>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; left: 20px; right: 20px; bottom: 98px; min-height: 52px; box-sizing: border-box; background: #14211D; color: #fff; border-radius: 14px; padding: 4px 8px 4px 18px; display: flex; align-items: center; justify-content: space-between"><span>{{ toast }}</span><sc-if value="{{ canUndo }}" hint-placeholder-val="{{ false }}"><button onClick="{{ undo }}" style="height: 44px; padding: 0 12px; border: 0; background: transparent; color: #8FE0C4; font: inherit; font-weight: 600; cursor: pointer">Undo</button></sc-if></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","options":["login","home","section","account","edit"],"default":"login"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = {
+    nav: null, who: '', master: '', signup: false, authError: '', query: '', draft: '', shown: {}, toast: '', prev: null,
+    sections: [
+      { id: 'social', name: 'Social media', apps: [
+        { id: 'ig', name: 'Instagram', mark: 'In', color: '#9C2F6B', accounts: [
+          { id: 'ig1', name: 'Personal', fields: [
+            { id: 'f1', type: 'user', value: 'demo.personal' },
+            { id: 'f2', type: 'email', value: 'personal@example.com' },
+            { id: 'f3', type: 'pass', value: 'Demo-Only-Pass-1' },
+            { id: 'f4', type: 'note', value: 'Backup codes are in the blue folder.' } ] },
+          { id: 'ig2', name: 'Business page', fields: [ { id: 'f5', type: 'email', value: 'business@example.com' }, { id: 'f6', type: 'pass', value: 'Demo-Only-Pass-2' } ] },
+          { id: 'ig3', name: 'Photography', fields: [ { id: 'f7', type: 'user', value: 'demo.photos' }, { id: 'f8', type: 'pass', value: 'Demo-Only-Pass-3' } ] } ] },
+        { id: 'fb', name: 'Facebook', mark: 'Fa', color: '#2B5199', accounts: [
+          { id: 'fb1', name: 'Main profile', fields: [ { id: 'f9', type: 'phone', value: '00000 00000' }, { id: 'f10', type: 'pass', value: 'Demo-Only-Pass-4' } ] },
+          { id: 'fb2', name: 'Shop page', fields: [ { id: 'f11', type: 'email', value: 'shop@example.com' }, { id: 'f12', type: 'pass', value: 'Demo-Only-Pass-5' } ] } ] },
+        { id: 'li', name: 'LinkedIn', mark: 'Li', color: '#1F6B80', accounts: [ { id: 'li1', name: 'My profile', fields: [ { id: 'f13', type: 'email', value: 'work@example.com' } ] } ] } ] },
+      { id: 'office', name: 'Office stuff', apps: [
+        { id: 'mail', name: 'Work email', mark: 'We', color: '#7A4A1E', accounts: [ { id: 'm1', name: 'Office inbox', fields: [ { id: 'f14', type: 'email', value: 'office@example.com' }, { id: 'f15', type: 'pass', value: 'Demo-Only-Pass-6' } ] } ] },
+        { id: 'host', name: 'Hosting', mark: 'Ho', color: '#51459B', accounts: [ { id: 'h1', name: 'Admin login', fields: [ { id: 'f16', type: 'user', value: 'demo-admin' } ] } ] } ] },
+      { id: 'home', name: 'Home and bills', apps: [
+        { id: 'net', name: 'Internet', mark: 'In', color: '#3F6135', accounts: [ { id: 'n1', name: 'Wi-Fi router', fields: [ { id: 'f17', type: 'pass', value: 'Demo-Only-Pass-7' } ] } ] } ] }
+    ]
+  };
+  uid() { this.n = (this.n || 0) + 1; return 'new' + this.n; }
+  nav() {
+    if (this.state.nav) return this.state.nav;
+    const acc = { screen: 'account', sid: 'social', aid: 'ig', cid: 'ig1' };
+    return { login: { screen: 'login' }, home: { screen: 'home' }, section: { screen: 'section', sid: 'social' }, account: acc, edit: { ...acc, edit: true, sheet: 'field' } }[this.props.start || 'login'];
+  }
+  go(patch, extra) { this.setState({ nav: { ...this.nav(), sheet: null, edit: false, ...patch }, draft: '', ...(extra || {}) }); }
+  find(list, n) {
+    const s = list.find((x) => x.id === n.sid);
+    const a = s && s.apps.find((x) => x.id === n.aid);
+    const c = a && a.accounts.find((x) => x.id === n.cid);
+    return { s, a, c };
+  }
+  change(fn) {
+    const sections = JSON.parse(JSON.stringify(this.state.sections));
+    fn(this.find(sections, this.nav()), sections);
+    this.setState({ sections });
+  }
+  say(toast, prev) {
+    clearTimeout(this.timer);
+    this.setState({ toast, prev: prev || null });
+    this.timer = setTimeout(() => this.setState({ toast: '', prev: null }), prev ? 6000 : 1800);
+  }
+  componentWillUnmount() { clearTimeout(this.timer); }
+  copy(text, label) {
+    try { const p = navigator.clipboard.writeText(text); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    this.say(label + ' copied');
+  }
+  picture(e, key) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => this.change((t) => { t[key].img = reader.result; });
+    reader.readAsDataURL(file);
+  }
+  strong() {
+    const set = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!#%*+-=?';
+    let out = '';
+    while (out.length < 20) {
+      const b = crypto.getRandomValues(new Uint8Array(1))[0];
+      if (b < 256 - (256 % set.length)) out += set[b % set.length];
+    }
+    return out;
+  }
+  addApp(name) {
+    const colors = ['#51459B', '#1F6B80', '#9C2F6B', '#7A4A1E', '#3F6135', '#2B5199'];
+    const id = this.uid();
+    this.change((t) => t.s.apps.push({ id, name, mark: name.slice(0, 2), color: colors[t.s.apps.length % 6], accounts: [] }));
+    this.go({ screen: 'app', aid: id });
+  }
+  renderVals() {
+    const st = this.state, n = this.nav(), t = this.find(st.sections, n);
+    const labels = { email: 'Email', phone: 'Phone number', user: 'Username', pass: 'Password', web: 'Website', note: 'Notes', custom: 'Custom field' };
+    const plural = (k) => k + (k === 1 ? ' account' : ' accounts');
+    const appView = (a) => ({ ...a, noImg: !a.img, count: plural(a.accounts.length), open: () => this.go({ screen: 'app', aid: a.id }) });
+    const empty = { name: '', apps: [], accounts: [], fields: [] };
+    const s = t.s || empty, a = t.a || empty, c = t.c || empty;
+    const drop = (label, fn, to) => () => { const prev = { sections: st.sections, nav: n }; this.change(fn); this.go(to); this.say(label + ' deleted', prev); };
+    const q = st.query.trim().toLowerCase();
+    const results = [];
+    if (q) st.sections.forEach((x) => x.apps.forEach((y) => y.accounts.forEach((z) => {
+      const hay = [x.name, y.name, z.name].concat(z.fields.filter((f) => f.type !== 'pass').map((f) => f.value)).join(' ').toLowerCase();
+      if (hay.includes(q)) results.push({ name: z.name, where: y.name + ' in ' + x.name, open: () => this.go({ screen: 'account', sid: x.id, aid: y.id, cid: z.id }) });
+    })));
+    const fields = c.fields.map((f, i) => {
+      const label = f.type === 'custom' ? (f.label ?? 'Custom field') : labels[f.type];
+      const open = !!st.shown[f.id], isPass = f.type === 'pass';
+      const edit = (fn) => this.change((u) => fn(u.c.fields, u.c.fields[i]));
+      return { ...f, label, isPass, isNote: f.type === 'note', notNote: f.type !== 'note', isCustom: f.type === 'custom', notCustom: f.type !== 'custom',
+        shown: !f.value ? 'Empty' : (isPass && !open ? '••••••••••••' : f.value),
+        revealText: open ? 'Hide' : 'Show', revealAria: (open ? 'Hide ' : 'Show ') + label, copyAria: 'Copy ' + label, upAria: 'Move ' + label + ' up', removeAria: 'Remove ' + label,
+        reveal: () => this.setState({ shown: { ...st.shown, [f.id]: !open } }),
+        copy: () => this.copy(f.value, label),
+        change: (e) => { const v = e.target.value; edit((l, x) => { x.value = v; }); },
+        setLabel: (e) => { const v = e.target.value; edit((l, x) => { x.label = v; }); },
+        generate: () => { const v = this.strong(); edit((l, x) => { x.value = v; }); },
+        up: () => { if (i > 0) edit((l) => l.splice(i - 1, 0, l.splice(i, 1)[0])); },
+        remove: () => { const prev = { sections: st.sections, nav: n }; edit((l) => l.splice(i, 1)); this.say(label + ' removed', prev); } };
+    });
+    const addField = (type) => { this.change((u) => u.c.fields.push({ id: this.uid(), type, value: '' })); this.go({ edit: true }); };
+    const sheet = n.sheet;
+    const choices = sheet === 'field' ? Object.keys(labels).map((k) => ({ name: labels[k], pick: () => addField(k) }))
+      : sheet === 'app' ? ['Instagram', 'Facebook', 'X', 'LinkedIn', 'YouTube', 'Gmail'].map((x) => ({ name: x, pick: () => this.addApp(x) })) : [];
+    const typed = (key) => (e) => this.setState({ [key]: e.target.value });
+    return {
+      isLogin: n.screen === 'login', isRecovery: n.screen === 'recovery', isHome: n.screen === 'home', isSection: n.screen === 'section', isApp: n.screen === 'app', isAccount: n.screen === 'account',
+      who: st.who, master: st.master, setWho: typed('who'), setMaster: typed('master'), isSignup: st.signup, authError: st.authError,
+      authTitle: st.signup ? 'Create your account' : 'Welcome back',
+      authSub: st.signup ? 'Just a username or phone number, and one strong password.' : 'Sign in to unlock your passwords.',
+      authButton: st.signup ? 'Create account' : 'Unlock',
+      authSwitch: st.signup ? 'I already have an account' : 'Create an account',
+      toggleAuth: () => this.setState({ signup: !st.signup, authError: '' }),
+      submitAuth: () => {
+        if (!st.who.trim() || !st.master) return this.setState({ authError: 'Enter a username or phone number, and a password.' });
+        if (st.signup && st.master.length < 12) return this.setState({ authError: 'Use at least 12 characters for your password.' });
+        this.go({ screen: st.signup ? 'recovery' : 'home' }, { authError: '', master: '' });
+      },
+      copyKey: () => this.copy('DEMO-7KQ2-M9XF-4TRA-W8HN-3VCE', 'Recovery key'),
+      goHome: () => this.go({ screen: 'home' }),
+      lock: () => this.go({ screen: 'login' }, { shown: {}, query: '', signup: false }),
+      query: st.query, setQuery: typed('query'), showSections: !q, showResults: !!q, results, noResults: !results.length,
+      sections: st.sections.map((x) => ({ ...x, hasApps: x.apps.length > 0, count: plural(x.apps.reduce((k, y) => k + y.accounts.length, 0)), apps: x.apps.map(appView), open: () => this.go({ screen: 'section', sid: x.id }) })),
+      sec: { ...s, apps: s.apps.map(appView), empty: !s.apps.length, picLabel: s.img ? 'Change section picture' : 'Add section picture' },
+      app: { ...a, noImg: !a.img, empty: !a.accounts.length, accounts: a.accounts.map((x) => ({ ...x, hint: (x.fields.find((f) => f.type !== 'pass' && f.type !== 'note' && f.value) || { value: x.fields.length ? 'Saved details' : 'No details yet' }).value, open: () => this.go({ screen: 'account', cid: x.id }) })) },
+      acc: { ...c, fields, empty: !fields.length }, editing: !!n.edit, viewing: !n.edit, editLabel: n.edit ? 'Done' : 'Edit',
+      renameSec: (e) => { const v = e.target.value; this.change((u) => { u.s.name = v; }); },
+      renameApp: (e) => { const v = e.target.value; this.change((u) => { u.a.name = v; }); },
+      renameAcc: (e) => { const v = e.target.value; this.change((u) => { u.c.name = v; }); },
+      picSec: (e) => this.picture(e, 's'), picApp: (e) => this.picture(e, 'a'),
+      delSec: drop('Section', (u, all) => all.splice(all.indexOf(u.s), 1), { screen: 'home' }),
+      delApp: drop('App', (u) => u.s.apps.splice(u.s.apps.indexOf(u.a), 1), { screen: 'section' }),
+      delAcc: drop('Account', (u) => u.a.accounts.splice(u.a.accounts.indexOf(u.c), 1), { screen: 'app' }),
+      backToSec: () => this.go({ screen: 'section' }), backToApp: () => this.go({ screen: 'app' }, { shown: {} }),
+      toggleEdit: () => this.go({ edit: !n.edit }),
+      newSection: () => this.go({ sheet: 'section' }), newApp: () => this.go({ sheet: 'app' }), openPicker: () => this.go({ sheet: 'field', edit: n.edit }),
+      newAccount: () => { const id = this.uid(); this.change((u) => u.a.accounts.push({ id, name: 'New account', fields: [] })); this.go({ screen: 'account', cid: id, edit: true }); },
+      sheetOpen: !!sheet, sheetTitle: { field: 'What do you want to add?', app: 'Add an app', section: 'New section' }[sheet] || '',
+      closeSheet: () => this.go({ edit: n.edit }),
+      hasChoices: choices.length > 0, choices, needsName: sheet === 'app' || sheet === 'section', nameLabel: sheet === 'app' ? 'Or type any other name' : 'Section name',
+      draft: st.draft, setDraft: typed('draft'),
+      create: () => {
+        const name = st.draft.trim(); if (!name) return;
+        if (sheet === 'app') return this.addApp(name);
+        const id = this.uid(); this.change((u, all) => all.push({ id, name, apps: [] })); this.go({ screen: 'section', sid: id });
+      },
+      toast: st.toast, canUndo: !!st.prev, undo: () => { clearTimeout(this.timer); this.setState({ sections: st.prev.sections, nav: st.prev.nav, toast: '', prev: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
