@@ -8,8 +8,21 @@ export default defineConfig({
       {
         test: {
           name: 'browser code',
+          // Password stretching is slow on purpose, and slower on a busy computer.
+          testTimeout: 20_000,
           environment: 'node',
           include: ['tests/crypto/**/*.test.ts', 'tests/app/**/*.test.ts'],
+        },
+      },
+      {
+        test: {
+          // The built app in the Chrome or Edge on this computer, with an empty profile.
+          name: 'real browser',
+          environment: 'node',
+          include: ['tests/browser/**/*.test.ts'],
+          globalSetup: ['tests/browser/server.ts'],
+          testTimeout: 40_000,
+          hookTimeout: 40_000,
         },
       },
       {

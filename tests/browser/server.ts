@@ -1,0 +1,51 @@
+import { execFileSync, spawn } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { TestProject } from 'vitest/node'
+
+declare module 'vitest' {
+  interface ProvidedContext {
+    appUrl: string
+  }
+}
+
+const freePort = () =>
+  new Promise<number>((resolve) => {
+    const server = createServer().listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as { port: number }
+      server.close(() => resolve(port))
+    })
+  })
+
+/** Builds the app and serves it with a new, empty database in a temporary folder. */
+export default async function setup(project: TestProject): Promise<() => Promise<void>> {
+  const state = mkdtempSync(join(tmpdir(), 'password-manager-test-'))
+  const env = { ...process.env, NODE_ENV: 'production', TEST_STATE: state }
+  const run = (args: string[]) => execFileSync(process.execPath, args, { env, stdio: 'pipe' })
+  const vite = 'node_modules/vite/bin/vite.js'
+  run([vite, 'build'])
+  // --local is essential: without it this command changes an online database.
+  const cf = ['d1', 'migrations', 'apply', '00000000-0000-4000-8000-000000000000', '--local', '--persist-to', state]
+  run(['node_modules/cf/bin/cf', ...cf])
+
+  const port = await freePort()
+  // It has its own port and database, so it may run beside a preview you have open.
+  const args = [vite, 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--bypass-lock']
+  const server = spawn(process.execPath, args, { env, stdio: 'ignore' })
+  const stopped = new Promise((resolve) => server.once('exit', resolve))
+  const appUrl = `http://127.0.0.1:${port}/`
+  const deadline = Date.now() + 30_000
+  while (!(await fetch(appUrl).then((reply) => reply.ok, () => false))) {
+    if (Date.now() > deadline || server.exitCode !== null) throw new Error('The test server did not start')
+    await new Promise((resolve) => setTimeout(resolve, 200))
+  }
+  project.provide('appUrl', appUrl)
+
+  return async () => {
+    server.kill()
+    await stopped
+    rmSync(state, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+  }
+}

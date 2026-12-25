@@ -65,6 +65,11 @@ export interface NewRecoveryKeyRequest extends RecoveryKeyData {
   currentLoginKey: string
 }
 
+/** The largest encrypted item the server accepts, in base64url characters. */
+export const MAX_CIPHERTEXT_CHARACTERS = 64 * 1024
+/** The most items that one request may create or update. */
+export const MAX_SAVES = 200
+
 export interface VaultItem {
   id: string
   revision: number

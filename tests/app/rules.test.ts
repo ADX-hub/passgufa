@@ -102,6 +102,16 @@ describe('browser code', () => {
     expect(files.length).toBeGreaterThan(10)
     const banned =
       /localStorage|sessionStorage|indexedDB|document\.cookie|console\.|history\.|location\.|URLSearchParams|caches\b|dangerouslySetInnerHTML|innerHTML/
-    for (const file of files) expect(readFileSync(`src/${file}`, 'utf8'), file).not.toMatch(banned)
+    for (const file of files) {
+      let code = readFileSync(`src/${file}`, 'utf8')
+      if (file.endsWith('backButton.ts')) {
+        // The one file that may use the history, and only to count steps.
+        for (const allowed of ["history.pushState({ depth }, '')", 'history.go(by)', 'depthOf(history.state)', "history.scrollRestoration = 'manual'"]) {
+          expect(code).toContain(allowed)
+          code = code.replaceAll(allowed, '')
+        }
+      }
+      expect(code, file).not.toMatch(banned)
+    }
   })
 })

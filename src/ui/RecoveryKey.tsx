@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { api } from '../account/api.ts'
 import { explain } from '../account/messages.ts'
+import { LAYERS, useBackButton } from './backButton.ts'
+import { clipboard } from './clipboard.ts'
 import { ErrorText, Sheet } from './parts.tsx'
 
 interface Props {
@@ -14,10 +16,12 @@ export function RecoveryKey({ userId, recoveryKey, onToast, onDone }: Props) {
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // The key is shown only once, so Back asks about it instead of leaving.
+  useBackButton(() => setAsking(true), LAYERS.settings)
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(recoveryKey)
+      await clipboard.copy(recoveryKey, false)
       onToast('Recovery key copied')
     } catch {
       onToast("Couldn't copy. Please write it down.")

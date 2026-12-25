@@ -3,6 +3,7 @@ import { recover, type Unlocked } from '../account/account.ts'
 import { BAD_IDENTIFIER } from '../account/messages.ts'
 import { findPasswordProblem } from '../account/passwordRules.ts'
 import { decodeRecoveryKey } from '../crypto/recoveryKey.ts'
+import { LAYERS, useBackButton } from './backButton.ts'
 import { ErrorText, Field } from './parts.tsx'
 import { readField, useSubmit } from './useSubmit.ts'
 
@@ -38,6 +39,7 @@ export function Recover({ identifier: remembered, onIdentifier, onRecovered, onB
     onRecovered(result.unlocked, result.recoveryKey)
     return null
   }, "That username, phone number or recovery key isn't right.")
+  useBackButton(() => !busy && onBack(), LAYERS.settings)
 
   return (
     <form className="screen auth" onSubmit={onSubmit} noValidate>

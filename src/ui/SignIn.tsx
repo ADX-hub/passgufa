@@ -3,6 +3,7 @@ import { parseIdentifier } from '../../shared/identifier.ts'
 import { signIn, signUp, type Unlocked } from '../account/account.ts'
 import { BAD_IDENTIFIER } from '../account/messages.ts'
 import { findPasswordProblem } from '../account/passwordRules.ts'
+import { LAYERS, useBackButton } from './backButton.ts'
 import { ErrorText, Field, Logo } from './parts.tsx'
 import { readField, useSubmit } from './useSubmit.ts'
 
@@ -38,6 +39,12 @@ export function SignIn({ identifier: remembered, onIdentifier, onSignedIn, onSig
     return null
   }, "That username, phone number or password isn't right.")
 
+  function choose(create: boolean) {
+    setCreating(create)
+    setError('')
+  }
+  useBackButton(() => !busy && choose(false), LAYERS.settings, creating ? 1 : 0)
+
   return (
     <form className="screen auth" onSubmit={onSubmit} noValidate>
       <Logo />
@@ -64,10 +71,7 @@ export function SignIn({ identifier: remembered, onIdentifier, onSignedIn, onSig
         type="button"
         className="link"
         disabled={busy}
-        onClick={() => {
-          setCreating(!creating)
-          setError('')
-        }}
+        onClick={() => choose(!creating)}
       >
         {creating ? 'I already have an account' : 'Create an account'}
       </button>

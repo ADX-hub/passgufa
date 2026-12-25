@@ -57,7 +57,7 @@ function readSealed(sealed: Sealed): { ciphertext: Bytes; iv: Bytes } {
  * Wrap it, then use the copy that `unwrapVaultKey` returns for everyday work.
  */
 export function generateVaultKey(): Promise<CryptoKey> {
-  return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt'])
+  return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']) as Promise<CryptoKey>
 }
 
 export async function wrapVaultKey(

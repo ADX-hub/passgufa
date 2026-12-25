@@ -4,6 +4,7 @@ import { changePassword, replaceRecoveryKey, type Unlocked } from '../account/ac
 import { api, RequestError } from '../account/api.ts'
 import { explain } from '../account/messages.ts'
 import { findPasswordProblem } from '../account/passwordRules.ts'
+import { LAYERS, useBackButton } from './backButton.ts'
 import { ErrorText, Field } from './parts.tsx'
 import { readField, useSubmit } from './useSubmit.ts'
 
@@ -18,6 +19,7 @@ function Back({ label, onClick, disabled }: { label: string; onClick: () => void
 }
 
 export function Settings(props: { onBack: () => void; onPassword: () => void; onRecoveryKey: () => void }) {
+  useBackButton(props.onBack, LAYERS.settings)
   return (
     <div className="screen page">
       <Back label="All sections" onClick={props.onBack} />
@@ -61,6 +63,7 @@ export function ChangePassword({ unlocked, identifier, onChanged, onBack }: Chan
     }
     return null
   }, WRONG_CURRENT)
+  useBackButton(() => !busy && onBack(), LAYERS.settings, 2)
 
   return (
     <form className="screen page" onSubmit={onSubmit} noValidate>
@@ -102,6 +105,7 @@ export function NewRecoveryKey({ unlocked, onReplaced, onBack }: NewRecoveryKeyP
     }
     return null
   }, WRONG_CURRENT)
+  useBackButton(() => !busy && onBack(), LAYERS.settings, 2)
 
   return (
     <form className="screen page" onSubmit={onSubmit} noValidate>

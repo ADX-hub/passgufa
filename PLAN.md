@@ -112,7 +112,7 @@ What is inside the encrypted part (the server never sees this):
 | Section | name, order, picture ID |
 | App | section ID, name, order, picture ID, icon name, tile colour |
 | Account | app ID, name, order, ordered list of fields (ID, type, label for custom fields, value) |
-| Picture | 128px WebP image data |
+| Picture | 128px image data: WebP, or JPEG where the browser cannot make a small enough WebP |
 
 ### `rate_limits`: slowing down password guessing
 
@@ -178,9 +178,23 @@ The mockup does not cover everything you asked for. My proposals:
 | Nowhere for change password, new recovery key, export, import and account deletion | A "Settings" screen in the same style, opened from the home screen |
 | No desktop layout | Sections in a side menu, built in stage 5 |
 
-**Icons:** about 150 popular brands from Simple Icons, matched by app name, shipped together in one file. Loading icons one at a time would reveal which apps you use. Simple Icons has Instagram, Facebook, X, YouTube and Gmail, but no longer LinkedIn, Amazon or Microsoft. I will look for a suitably licensed LinkedIn icon in stage 4; otherwise it keeps a letter tile.
+**Icons:** about 150 popular brands from Simple Icons, matched by app name, shipped together in one file. Loading icons one at a time would reveal which apps you use. Simple Icons has Instagram, Facebook, X, YouTube and Gmail, but no longer LinkedIn, Amazon or Microsoft. Those, plus Yahoo, Slack and Skype, come from Font Awesome Free Brands (CC BY 4.0, credited in the icon file). Any other name gets a letter tile. `npm run icons` rebuilds the file.
 
-**Clipboard:** 30 seconds after a password is copied, the app tries to clear the clipboard. The message says this may not always work: browsers can refuse when the app is in the background, and clipboard history may keep a copy.
+**Clipboard:** 30 seconds after a password or custom field is copied, the app tries to clear the clipboard. The message says this may not always work: browsers can refuse when the app is in the background, and clipboard history may keep a copy. The app cannot see what is on the clipboard, so clearing can also remove something copied from another app in the meantime.
+
+**Pictures:** PNG, JPEG or WebP up to 10 MB, judged by the file's contents and not its name. Each is redrawn at 128px, which drops location and other hidden data, before it is encrypted.
+
+**The same thing changed on two devices:** edits to different things are combined. If both changed the same account's name or fields, the app shows both versions and asks which to keep. Nothing is deleted if something inside it changed elsewhere.
+
+**Items that cannot be opened:** every decrypted item is checked before use. One that fails is listed on the home screen, and stays stored exactly as it was. Items whose section or app is gone are listed there too, with a button that moves them to a new section.
+
+**Account list:** the hint under an account's name never shows a password, note or custom field.
+
+**Custom fields:** may hold a PIN or another secret, so their values are hidden like passwords, with Show, and search never looks at them.
+
+**Undo:** works before Done, while it is saving and after. After Done, or from another screen, it saves the old value straight away. If it can't, an error stays on screen, with Try again where that can help. It never replaces a newer change without asking.
+
+**Back button:** goes back one screen, closes an open sheet, or asks about unsaved changes. The browser's history holds only a step number, never a name or ID, and the address never changes. Locking goes back to the first step.
 
 ## 6. Browser security
 
@@ -213,7 +227,7 @@ To confirm in stage 3: the migration command asks for a database ID, and we will
 - **Import:** the file is decrypted in the browser and every item is re-encrypted with this vault's key before being saved. Imported sections are added; nothing existing is overwritten.
 - **Account deletion:** needs the current password and a clear warning. The user, sessions and all vault items go in one step, with no undo. Encrypted copies can remain in D1's backups for the 7 or 30 days noted in section 3.
 
-Main packages, added only when a stage needs them: `hono`, `drizzle-orm`, `drizzle-kit`, `hash-wasm`, `vitest`, `@cloudflare/vitest-plugin`, `vite-plugin-pwa`, `simple-icons`, `@fontsource-variable/figtree`.
+Main packages, added only when a stage needs them: `hono`, `drizzle-orm`, `drizzle-kit`, `hash-wasm`, `vitest`, `@cloudflare/vitest-plugin`, `vite-plugin-pwa`, `simple-icons`, `@fontsource-variable/figtree`, and `playwright-core` for tests in the Chrome or Edge already on this computer.
 
 ## 8. Stages
 

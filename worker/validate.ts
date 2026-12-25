@@ -1,14 +1,16 @@
-import type {
-  ChangePasswordRequest,
-  KdfSettings,
-  LoginRequest,
-  NewRecoveryKeyRequest,
-  RecoveryFinishRequest,
-  RecoveryKeyData,
-  RecoveryStartRequest,
-  Sealed,
-  SignUpRequest,
-  VaultChange,
+import {
+  MAX_CIPHERTEXT_CHARACTERS,
+  MAX_SAVES,
+  type ChangePasswordRequest,
+  type KdfSettings,
+  type LoginRequest,
+  type NewRecoveryKeyRequest,
+  type RecoveryFinishRequest,
+  type RecoveryKeyData,
+  type RecoveryStartRequest,
+  type Sealed,
+  type SignUpRequest,
+  type VaultChange,
 } from '../shared/api.ts'
 import { parseIdentifier, type Identifier } from '../shared/identifier.ts'
 import { ApiError } from './errors.ts'
@@ -16,8 +18,6 @@ import { ApiError } from './errors.ts'
 type Reader<T> = (value: unknown) => T
 
 export const MAX_CHANGES = 5000
-export const MAX_SAVES = 200
-const MAX_CIPHERTEXT_CHARACTERS = 64 * 1024
 
 function invalid(): never {
   throw new ApiError('invalid_request', 400)

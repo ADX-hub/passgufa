@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { LAYERS, useBackButton } from './backButton.ts'
 
 interface FieldProps {
   label: string
@@ -69,6 +70,7 @@ export function GearIcon() {
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  useBackButton(onClose, LAYERS.sheet)
   useEffect(() => {
     const element = dialog.current
     element?.showModal()
@@ -95,10 +97,30 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   )
 }
 
-export function Toast({ children }: { children: string }) {
+export interface ToastContent {
+  text: string
+  undo?: () => void
+}
+
+export function Toast({ toast }: { toast: ToastContent | null }) {
   return (
-    <div role="status" className={children ? 'toast' : 'toast-empty'}>
-      {children}
+    <div role="status" className={toast ? 'toast' : 'toast-empty'}>
+      <span>{toast?.text}</span>
+      {toast?.undo && <button onClick={toast.undo}>Undo</button>}
+    </div>
+  )
+}
+
+/** Sits above everything, including open sheets, but never blocks anything. */
+export function LockWarning({ seconds }: { seconds: number }) {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => box.current?.showPopover(), [])
+  return (
+    <div ref={box} popover="manual" role="alert" className="lock-warning">
+      <strong>
+        Locking in {seconds} {seconds === 1 ? 'second' : 'seconds'}
+      </strong>
+      <span>You have changes that aren't saved. Tap anywhere to stay, then save them.</span>
     </div>
   )
 }
