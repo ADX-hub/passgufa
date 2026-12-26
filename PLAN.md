@@ -267,7 +267,7 @@ Done by the same assistant that wrote the code, on the built app with a local da
 ### Still unsolved
 
 1. **Development tool:** `drizzle-kit`, which writes the database files, uses an old `esbuild` with a moderate warning. It affects only that tool's development server, which this project never starts, and it is not in the app. The offered fix is a much older version, so it was left.
-2. **Over the free plan's 10 ms limit:** tested online in stage 6. 49 of 57 saves, nearly all from large imports, and 2 of 3 sign-ups went over. None was stopped, but Cloudflare may stop them. Imports now send fewer items at a time (section 12), which has not been measured online yet.
+2. **Over the free plan's 10 ms limit:** tested online in stage 6. 49 of 57 saves, nearly all from large imports, and 2 of 3 sign-ups went over. None was stopped, but Cloudflare may stop them. Imports now send fewer items at a time (section 12). That version has not been measured online.
 3. **No recorded test on a real phone:** installing, saving an export file and the Back gesture were tested only in Chrome on a computer.
 4. **No independent review** of the encryption or the code.
 5. **Built into this design:** the honest limits in section 2, sign-up showing which names are taken, and someone being able to delay another person's sign-in.
@@ -287,7 +287,7 @@ Done by the same assistant that wrote the code, on the built app with a local da
 
 ## 12. Smaller imports, demo and public code (stage 7)
 
-- **Imports** send at most 50 items and about 300,000 encrypted characters per request, instead of 200 and 1.5 million. The API, database and saved data are unchanged, and other saves work as before. IDs are fixed before the first request, so trying again cannot add an item twice.
+- **Imports** send at most 50 items and about 300,000 encrypted characters per request, instead of 200 and 1.5 million. The API, database and saved data are unchanged, and other saves work as before. IDs are fixed before the first request, so trying again cannot add an item twice. Tested on a computer with 5,000 fake items and one lost answer. Not measured online.
 - **The demo** is the normal vault code with a random key and a stand-in for the server that lives in the page's memory (`src/demo`). It has no account, so Settings and Lock are left out, and leaving does not even send a sign-out. Tests check that it makes no API request and leaves nothing in the browser's storage, and that the stand-in accepts and refuses the same changes as the real API.
 - **Older accounts:** `tests/fixtures` holds a fake account and export file made before this stage. Tests open both, so a change that would break existing data fails. The fixtures must never be made again to get a test to pass.
 - **Licences** of other people's work that is sent to browsers are in `public/licences.txt`, written by `npm run licences`.

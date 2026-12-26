@@ -13,7 +13,7 @@ Everything here fits Cloudflare's **Workers Free** plan. On that plan you aren't
 | Free plan limit | What it means here |
 |---|---|
 | 100,000 requests a day | Signing in, loading and saving count. The app's own files don't |
-| 10 ms of processing per request | **The main risk.** Large imports regularly went over it, so they are now sent in smaller pieces. Cloudflare may stop requests that go over |
+| 10 ms of processing per request | **The main risk.** Large imports regularly went over it in testing. They now send fewer items per request, but that version hasn't been measured online. Cloudflare may stop requests that go over |
 | 5 million database rows read and 100,000 written a day | Far more than a demo needs |
 | 500 MB per database, 5 GB per account | Far more than a demo needs |
 | 0.5 GB of logs a day, kept for 7 days | Logging stops for the day if this is reached |
@@ -223,13 +223,14 @@ Signs this computer out of Cloudflare. The app stays online. `npx cf auth whoami
 1. Put online with sign-ups closed, and checked that new accounts were refused.
 2. Opened sign-ups for testing with fake data, then deleted every test account.
 3. Closed sign-ups again. Three correctly formed sign-ups were refused (`403 sign_ups_closed`), the app showed "Sign-ups are closed" with no form, and the number of accounts didn't change.
+4. Later the same day, released the demo and smaller import requests (stage 7), with sign-ups closed. The app files online matched the build. A complete sign-up was refused, the demo sent and saved nothing, and the security headers were in place. No import was run online with this version.
 
 Nothing else in the Cloudflare account was changed. No payment card was asked for, and the plan wasn't changed.
 
 ### What worked
 
 - Sign-up, sign-in, recovery, export and account deletion. The old password and old recovery key stopped working after recovery.
-- An import of 5,000 items with 60 pictures (4.7 MB), the most a vault can hold, in about 25 seconds.
+- An import of 5,000 items with 60 pictures (4.7 MB), the most a vault can hold, in about 25 seconds. This was the first version, which sent up to 200 items per request.
 - The sixth wrong sign-in or recovery try was refused for about 15 minutes, and pretending to have another address didn't help.
 - The security headers were on every page checked, and requests from another site were refused.
 
@@ -254,4 +255,4 @@ Nothing else in the Cloudflare account was changed. No payment card was asked fo
 
 Every one of these requests finished. Cloudflare may still stop requests that go over, with error 1102. If that happens during an import, **Try again** adds only what's missing.
 
-These figures are from before imports were changed to send at most 50 items at a time instead of 200. On a computer, that cut the work per request to about 40%. It hasn't been measured online yet.
+**These figures are from the first version**, which sent up to 200 items per request. Imports now send at most 50. That version hasn't been measured online, so its processing time and total import time there aren't known. On a computer, it imported 5,000 fake items with one lost answer, and **Try again** finished the import without duplicates.

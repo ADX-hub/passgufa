@@ -104,7 +104,7 @@ This runs every test: the encryption, the app, the API with a temporary database
 - Clearing the clipboard after 30 seconds may not always work, and clipboard history can keep a copy.
 - You need a connection to sign in, view and save. Only the demo works without one.
 - A vault holds 5,000 items at most. A full one took about 35 seconds to open online.
-- The free hosting plan may stop requests that need too much processing. Large imports are sent in small pieces, so **Try again** adds only what's missing.
+- The free hosting plan may stop requests that need too much processing. If an import is interrupted, **Try again** adds only what's missing.
 - After an account is deleted, Cloudflare's database backups can keep the encrypted data for up to 30 days.
 
 ## Where things are
