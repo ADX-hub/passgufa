@@ -1,4 +1,4 @@
-# Password manager
+# PassGufa
 
 A password manager that runs in the browser and can be installed like an app on a phone or computer. Everything is encrypted on your own device before it is saved, so the server cannot read it.
 

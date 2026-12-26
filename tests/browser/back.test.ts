@@ -175,7 +175,7 @@ describe('the Back button', () => {
     const devtools = await app.page.context().newCDPSession(app.page)
     const { entries } = await devtools.send('Page.getNavigationHistory')
     for (const { url, title } of entries.filter((entry) => entry.url !== 'about:blank')) {
-      expect([url, title]).toEqual([inject('appUrl'), 'Password manager'])
+      expect([url, title]).toEqual([inject('appUrl'), 'PassGufa'])
     }
   })
 })

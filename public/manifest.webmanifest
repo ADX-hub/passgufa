@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Password manager",
-  "short_name": "Passwords",
+  "name": "PassGufa",
+  "short_name": "PassGufa",
   "description": "Your passwords, encrypted on your own device.",
   "lang": "en",
   "start_url": "/",

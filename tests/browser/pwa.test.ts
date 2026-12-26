@@ -33,7 +33,7 @@ class Site {
     })
   }
 
-  private page = (html: string) => html.replace('<title>Password manager', `<title>Password manager ${this.release}`)
+  private page = (html: string) => html.replace('<title>PassGufa', `<title>PassGufa ${this.release}`)
   private rewrite(path: string, body: Buffer): Buffer | string {
     if (this.release === 1 || !['/', '/sw.js'].includes(path)) return body
     if (path === '/') return this.page(body.toString())
@@ -162,12 +162,12 @@ it('offers an update, and never reloads by itself or over unsaved changes', asyn
   await app.button('Edit').waitFor()
   await app.tap('Update')
   await app.heading('Welcome back').waitFor()
-  await app.page.waitForFunction(() => document.title === 'Password manager 2')
+  await app.page.waitForFunction(() => document.title === 'PassGufa 2')
   expect(await isSameLoad()).toBe(false)
   // The other tab stays as it is until it is told to update as well.
-  expect([await isSameLoad(second), await second.title()]).toEqual([true, 'Password manager'])
+  expect([await isSameLoad(second), await second.title()]).toEqual([true, 'PassGufa'])
   await second.getByRole('button', { name: 'Update', exact: true }).click()
-  await second.waitForFunction(() => document.title === 'Password manager 2')
+  await second.waitForFunction(() => document.title === 'PassGufa 2')
   await app.signIn()
   await app.openAccount('Fake section')
   expect(await app.value('Email')).toBe('typed@example.com')
@@ -191,7 +191,7 @@ it('keeps the old version if a new one arrives damaged', async () => {
   expect(await app.text('Update available').isVisible()).toBe(false)
   await app.page.reload()
   await app.heading('Welcome back').waitFor()
-  expect(await app.page.title()).toBe('Password manager')
+  expect(await app.page.title()).toBe('PassGufa')
   expect(new Set((await stored()).map(({ cache }) => cache)).size).toBe(1)
 })
 

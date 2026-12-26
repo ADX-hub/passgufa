@@ -33,7 +33,7 @@ export function SideMenu({ tree, place, onSkip, onOpen, onSettings, onLock }: Pr
       </button>
       <div className="side-title">
         <Logo />
-        <strong>Password manager</strong>
+        <strong>PassGufa</strong>
       </div>
       <button className="side-item" aria-current={mark(place?.screen === 'home')} onClick={() => onOpen({ screen: 'home' })}>
         All sections

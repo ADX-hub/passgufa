@@ -10,7 +10,7 @@ const PREFIX = 'app-'
 const CACHE = PREFIX + VERSION
 
 const OFFLINE = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Password manager</title><h1>You're offline</h1><p>Connect to the internet, then open the app again.</p></html>`
+<title>PassGufa</title><h1>You're offline</h1><p>Connect to the internet, then open the app again.</p></html>`
 
 async function sha256(response) {
   const hash = await crypto.subtle.digest('SHA-256', await response.arrayBuffer())

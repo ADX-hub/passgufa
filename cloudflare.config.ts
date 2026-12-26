@@ -1,8 +1,8 @@
 import { bindings, defineConfig } from 'cf/config'
 import * as entrypoint from './worker/index.ts' with { type: 'cf-worker' }
 
-/** The online database. Null until it has been created: see DEPLOY.md. */
-const ONLINE_DATABASE: string | null = null
+/** The online database. The ID isn't a secret. See DEPLOY.md. */
+const ONLINE_DATABASE: string | null = 'ed117820-8ac1-4bf3-985a-961b811346d9'
 
 /**
  * Deliberately not a real ID: this one only ever exists on this computer. It
@@ -20,7 +20,7 @@ export default defineConfig(({ mode = '' }) => {
   if (online && ONLINE_DATABASE === null) throw new Error('There is no online database yet. See DEPLOY.md.')
   return {
     worker: {
-      name: 'password-manager',
+      name: 'passgufa',
       compatibilityDate: '2026-12-17',
       entrypoint,
       workersDev: online && mode !== 'online-off',

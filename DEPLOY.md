@@ -1,4 +1,4 @@
-# Putting the app online
+# Putting PassGufa online
 
 **Status:** nothing is online yet. This was checked against Cloudflare's documentation and version 1.4.0 of its `cf` tool on 26 December 2026. The steps marked ☁ change something online and have not been tried yet.
 
@@ -52,7 +52,9 @@ npx cf workers list
 npx cf d1 list
 ```
 
-These list your apps and databases, and change nothing. If either already has a `password-manager`, **stop**: deploying would replace that app.
+These list your Workers and databases, and change nothing. If there is already a Worker called `passgufa` or a database called `password-manager`, **stop**: this is the first release, so something else is using the name. Pages apps are not in these lists.
+
+**The database keeps the name `password-manager`**, from before the app was called PassGufa. Never touch anything else in the account.
 
 ### 3. ☁ Create the database
 
@@ -100,7 +102,7 @@ Builds the app and shows what would be sent, without sending it. Look for `SIGN_
 npm run online:first-deploy
 ```
 
-Builds the app, then sends it and the secret to Cloudflare. If you've never used a `workers.dev` address, it asks you to choose one. That name is public, so don't use your real name unless you want to. It then prints the app's address, like `https://password-manager.your-name.workers.dev`.
+Builds the app, then sends it and the secret to Cloudflare. If you've never used a `workers.dev` address, it asks you to choose one. That name is public, so don't use your real name unless you want to. It then prints the app's address, like `https://passgufa.your-name.workers.dev`.
 
 ```powershell
 Remove-Item .cloudflare/online-secret.json
@@ -138,7 +140,7 @@ People with the app open see **Update available**.
 
 In the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/workers-and-pages):
 
-1. Open **Workers & Pages**, then **password-manager**, then **Deployments**.
+1. Open **Workers & Pages**, then **passgufa**, then **Deployments**.
 2. Next to the last good version, open the **⋯** menu and choose **Rollback**.
 
 It can take a little while to reach everywhere. Take care:
@@ -164,7 +166,7 @@ npx cf d1 time-travel restore PASTE-THE-ID-HERE --timestamp "2026-12-31T09:30:00
 
 ## Taking the app offline
 
-**Fastest, in the dashboard:** open **Workers & Pages**, then **password-manager**, then **Settings**, then **Domains & Routes**. Next to `workers.dev`, choose **Disable**.
+**Fastest, in the dashboard:** open **Workers & Pages**, then **passgufa**, then **Settings**, then **Domains & Routes**. Next to `workers.dev`, choose **Disable**.
 
 **Or with a command:**
 
@@ -181,7 +183,7 @@ Either way, no data is deleted, and `npm run online:deploy` puts the app back on
 Let people export first. Then:
 
 ```powershell
-npx cf workers delete password-manager
+npx cf workers delete passgufa
 ```
 
 ☁ Deletes the app, but not its database.
