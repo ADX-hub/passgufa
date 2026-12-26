@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { findBrandIcon } from '../../vault/icons.ts'
 import { isSecret, type Account, type App } from '../../vault/model.ts'
 import type { AppNode, Entry } from '../../vault/tree.ts'
-import { useVault, type Place } from './context.ts'
+import { useLeaveGuard, useVault, type Place } from './context.ts'
 import { LAYERS, useBackButton } from '../backButton.ts'
 import { hasUnsaved } from '../unsaved.ts'
 import { AppTile, Back, BottomBar, OrderList } from './pieces.tsx'
@@ -36,17 +36,19 @@ export function AppScreen({ node, sectionName }: { node: AppNode; sectionName: s
     { add: 'Change picture', change: 'Change picture', input: 'App picture' },
     onMoved,
   )
-  const [leavingOrder, setLeavingOrder] = useState(false)
+  const [leavingOrder, setLeavingOrder] = useState<(() => void) | null>(null)
   /** Stays here if a changed name or picture could not be saved. */
   const leave = async (action: () => void) => {
     if ((await name.flush()) && (await picture.settle())) action()
   }
   useBackButton(() => void leave(() => go(previous)), LAYERS.screen, depth)
-  const goBack = () => (ordering && hasUnsaved('edit') ? setLeavingOrder(true) : void leave(() => go(back)))
+  const tryLeave = (action: () => void) =>
+    ordering && hasUnsaved('edit') ? setLeavingOrder(() => action) : void leave(action)
+  useLeaveGuard(tryLeave)
 
   return (
     <div className="screen page with-bar">
-      <Back onClick={goBack}>{sectionName}</Back>
+      <Back onClick={() => tryLeave(() => go(back))}>{sectionName}</Back>
       <div className="app-heading">
         <AppTile app={app} size={72} />
         <div>
@@ -106,7 +108,7 @@ export function AppScreen({ node, sectionName }: { node: AppNode; sectionName: s
           </BottomBar>
         </>
       )}
-      {leavingOrder && <LeaveOrderSheet onDiscard={() => go(back)} onStay={() => setLeavingOrder(false)} />}
+      {leavingOrder && <LeaveOrderSheet onDiscard={leavingOrder} onStay={() => setLeavingOrder(null)} />}
     </div>
   )
 }

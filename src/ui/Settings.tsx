@@ -6,6 +6,7 @@ import { explain } from '../account/messages.ts'
 import { findPasswordProblem } from '../account/passwordRules.ts'
 import { LAYERS, useBackButton } from './backButton.ts'
 import { ErrorText, Field } from './parts.tsx'
+import { useUnsaved } from './unsaved.ts'
 import { readField, useSubmit } from './useSubmit.ts'
 
 const WRONG_CURRENT = "Your current password isn't right."
@@ -18,21 +19,29 @@ function Back({ label, onClick, disabled }: { label: string; onClick: () => void
   )
 }
 
-export function Settings(props: { onBack: () => void; onPassword: () => void; onRecoveryKey: () => void }) {
+export type SettingsPage = 'change-password' | 'new-recovery-key' | 'export' | 'import' | 'delete-account'
+
+const PAGES: { page: SettingsPage; title: string; text: string }[] = [
+  { page: 'change-password', title: 'Change password', text: 'Signs you out everywhere else' },
+  { page: 'new-recovery-key', title: 'New recovery key', text: 'The old key will stop working' },
+  { page: 'export', title: 'Export', text: 'Save an encrypted copy as a file' },
+  { page: 'import', title: 'Import', text: 'Add what is in an export file' },
+  { page: 'delete-account', title: 'Delete account', text: 'Removes everything for good' },
+]
+
+export function Settings(props: { onBack: () => void; onOpen: (page: SettingsPage) => void }) {
   useBackButton(props.onBack, LAYERS.settings)
   return (
     <div className="screen page">
       <Back label="All sections" onClick={props.onBack} />
       <h1>Settings</h1>
       <div className="list">
-        <button className="row" onClick={props.onPassword}>
-          <strong>Change password</strong>
-          <span>Signs you out everywhere else</span>
-        </button>
-        <button className="row" onClick={props.onRecoveryKey}>
-          <strong>New recovery key</strong>
-          <span>The old key will stop working</span>
-        </button>
+        {PAGES.map(({ page, title, text }) => (
+          <button key={page} className="row" onClick={() => props.onOpen(page)}>
+            <strong className={page === 'delete-account' ? 'danger' : undefined}>{title}</strong>
+            <span>{text}</span>
+          </button>
+        ))}
       </div>
     </div>
   )
@@ -63,6 +72,7 @@ export function ChangePassword({ unlocked, identifier, onChanged, onBack }: Chan
     }
     return null
   }, WRONG_CURRENT)
+  useUnsaved(busy)
   useBackButton(() => !busy && onBack(), LAYERS.settings, 2)
 
   return (
@@ -105,6 +115,7 @@ export function NewRecoveryKey({ unlocked, onReplaced, onBack }: NewRecoveryKeyP
     }
     return null
   }, WRONG_CURRENT)
+  useUnsaved(busy)
   useBackButton(() => !busy && onBack(), LAYERS.settings, 2)
 
   return (

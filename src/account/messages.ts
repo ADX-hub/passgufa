@@ -1,5 +1,6 @@
 import { DecryptionError } from '../crypto/vault.ts'
 import { TooLargeError } from '../vault/store.ts'
+import { UserError } from '../vault/userError.ts'
 import { RequestError } from './requestError.ts'
 
 export const BAD_IDENTIFIER =
@@ -10,6 +11,7 @@ export function explain(error: unknown, wrongDetails = 'Something went wrong. Pl
   if (error instanceof TooLargeError) {
     return "This is too big to save. Shorten the notes or remove a field, then try again. What you typed is still here."
   }
+  if (error instanceof UserError) return error.message
   if (error instanceof DecryptionError) return wrongDetails
   if (!(error instanceof RequestError)) return 'Something went wrong. Please try again.'
   switch (error.code) {

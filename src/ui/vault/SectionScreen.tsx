@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Section } from '../../vault/model.ts'
 import type { Entry, SectionNode } from '../../vault/tree.ts'
-import { useVault, type Place } from './context.ts'
+import { useLeaveGuard, useVault, type Place } from './context.ts'
 import { LAYERS, useBackButton } from '../backButton.ts'
 import { hasUnsaved } from '../unsaved.ts'
 import { countAccounts } from './lists.ts'
@@ -24,17 +24,19 @@ export function SectionScreen({ node }: { node: SectionNode }) {
     { add: 'Add section picture', change: 'Change section picture', input: 'Section picture' },
     onMoved,
   )
-  const [leavingOrder, setLeavingOrder] = useState(false)
+  const [leavingOrder, setLeavingOrder] = useState<(() => void) | null>(null)
   /** Stays here if a changed name or picture could not be saved. */
   const leave = async (action: () => void) => {
     if ((await name.flush()) && (await picture.settle())) action()
   }
   useBackButton(() => void leave(() => go(previous)), LAYERS.screen, depth)
-  const goBack = () => (mode === 'order' && hasUnsaved('edit') ? setLeavingOrder(true) : void leave(() => go(HOME)))
+  const tryLeave = (action: () => void) =>
+    mode === 'order' && hasUnsaved('edit') ? setLeavingOrder(() => action) : void leave(action)
+  useLeaveGuard(tryLeave)
 
   return (
     <div className="screen page with-bar">
-      <Back onClick={goBack}>All sections</Back>
+      <Back onClick={() => tryLeave(() => go(HOME))}>All sections</Back>
       <div className="section-heading">
         <SectionPicture section={section} size={56} />
         <input
@@ -93,7 +95,7 @@ export function SectionScreen({ node }: { node: SectionNode }) {
           </BottomBar>
         </>
       )}
-      {leavingOrder && <LeaveOrderSheet onDiscard={() => go(HOME)} onStay={() => setLeavingOrder(false)} />}
+      {leavingOrder && <LeaveOrderSheet onDiscard={leavingOrder} onStay={() => setLeavingOrder(null)} />}
       {mode === 'new' && <NewItemSheet sectionId={entry.id} onClose={() => setMode(null)} />}
     </div>
   )

@@ -7,7 +7,7 @@ import { UserError } from '../../vault/userError.ts'
 import { LAYERS, useBackButton } from '../backButton.ts'
 import { clipboard } from '../clipboard.ts'
 import { useUnsaved } from '../unsaved.ts'
-import { useVault, type Draft, type Editor, type FieldUndo, type Place } from './context.ts'
+import { useLeaveGuard, useVault, type Draft, type Editor, type FieldUndo, type Place } from './context.ts'
 import { moved } from './lists.ts'
 import { Back, BottomBar, MoveButton } from './pieces.tsx'
 import { FieldPicker, LeaveSheet } from './sheets.tsx'
@@ -36,7 +36,7 @@ export function AccountScreen({ place, entry, appName }: Props) {
   /** The version that editing started from, to notice changes made elsewhere. */
   const [base, setBase] = useState(place.isNew ? null : (entry ?? null))
   const [shown, setShown] = useState<ReadonlySet<string>>(new Set())
-  const [sheet, setSheet] = useState<'field' | { leaveTo: Place } | null>(null)
+  const [sheet, setSheet] = useState<'field' | { action: () => void } | null>(null)
   /** This round of editing. An Undo from it must know whether Done has saved it since. */
   const round = useRef<Round>({ saved: null, offeredUndo: false })
   const [newField, setNewField] = useState<string | null>(null)
@@ -46,17 +46,18 @@ export function AccountScreen({ place, entry, appName }: Props) {
   const app: Place = { screen: 'app', id: place.appId }
 
   /** Leaves without saving, so what is typed here can no longer be undone. */
-  function leave(next: Place) {
+  function leave(action: () => void) {
     if (draft !== null && round.current.offeredUndo) hush()
-    go(next)
+    action()
   }
 
-  function goBack(next: Place) {
+  function tryLeave(action: () => void) {
     if (saver.busy) return
-    if (dirty) setSheet({ leaveTo: next })
-    else leave(next)
+    if (dirty) setSheet({ action })
+    else leave(action)
   }
-  useBackButton(() => goBack(previous), LAYERS.screen, depth)
+  useBackButton(() => tryLeave(() => go(previous)), LAYERS.screen, depth)
+  useLeaveGuard(tryLeave)
 
   const toggle = (id: string) => {
     const next = new Set(shown)
@@ -210,7 +211,7 @@ export function AccountScreen({ place, entry, appName }: Props) {
   if (draft === null && !saved) {
     return (
       <div className="screen page">
-        <Back onClick={() => leave(app)}>{appName}</Back>
+        <Back onClick={() => leave(() => go(app))}>{appName}</Back>
         <p>This account isn't here any more. It was deleted on another device.</p>
       </div>
     )
@@ -219,7 +220,7 @@ export function AccountScreen({ place, entry, appName }: Props) {
   return (
     <div className="screen page account with-bar">
       <div className="top-bar">
-        <Back disabled={saver.busy} onClick={() => goBack(app)}>
+        <Back disabled={saver.busy} onClick={() => tryLeave(() => go(app))}>
           {appName}
         </Back>
         <button
@@ -293,10 +294,10 @@ export function AccountScreen({ place, entry, appName }: Props) {
           busy={saver.busy}
           onSave={() => {
             setSheet(null)
-            void save().then((done) => done && go(sheet.leaveTo))
+            void save().then((done) => done && sheet.action())
           }}
           discardLabel="Discard changes"
-          onDiscard={() => leave(sheet.leaveTo)}
+          onDiscard={() => leave(sheet.action)}
           onStay={() => setSheet(null)}
         />
       )}

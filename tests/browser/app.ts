@@ -17,7 +17,17 @@ interface Notes {
   steps: string[]
 }
 
-/** The app as one user sees it, in a phone-sized window. */
+interface Options {
+  width?: number
+  height?: number
+  url?: string
+  /** Off by default, as it would hide requests from tests that hold them up. */
+  serviceWorker?: boolean
+}
+
+export const PHONE = { width: 390, height: 844 }
+
+/** The app as one user sees it, in a phone-sized window unless told otherwise. */
 export class App {
   readonly page: Page
   private name: string
@@ -27,9 +37,11 @@ export class App {
     this.name = name
   }
 
-  static async open(browser: Browser, name: string, fakeClock = false): Promise<App> {
+  static async open(browser: Browser, name: string, fakeClock = false, options: Options = {}): Promise<App> {
+    const { width, height, url, serviceWorker } = { ...PHONE, url: inject('appUrl'), ...options }
     const context = await browser.newContext({
-      viewport: { width: 390, height: 844 },
+      viewport: { width, height },
+      serviceWorkers: serviceWorker ? 'allow' : 'block',
       // Its own made-up address, so that groups of tests do not use up each other's sign-in limit.
       extraHTTPHeaders: { 'cf-connecting-ip': `203.0.113.${[...name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 250}` },
     })
@@ -54,7 +66,7 @@ export class App {
     if (fakeClock) await page.clock.install()
     // A page to come from, so that leaving the app by mistake is noticed.
     await page.goto('about:blank')
-    await page.goto(inject('appUrl'))
+    await page.goto(url)
     return new App(page, name)
   }
 
@@ -76,6 +88,12 @@ export class App {
     await this.tap("I've saved it")
     await this.tap("Yes, it's saved")
     await this.heading('My passwords').waitFor()
+  }
+
+  /** Opens Settings, then one of its pages. */
+  async settings(name: string): Promise<void> {
+    await this.tap('Settings')
+    await this.page.getByRole('button', { name: new RegExp(`^${name}`) }).click()
   }
 
   async signIn(): Promise<void> {

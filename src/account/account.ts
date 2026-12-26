@@ -135,6 +135,18 @@ export async function changePassword(
   return { userId, kdf, wrappedVaultKey, vaultKey }
 }
 
+/** Throws `DecryptionError` if the password is wrong. Returns the proof that the server asks for. */
+export async function checkPassword({ userId, kdf, wrappedVaultKey }: Unlocked, password: string): Promise<string> {
+  const { loginKey, unlockingKey } = await deriveKeysFromPassword(password, kdf)
+  await unwrapVaultKey(wrappedVaultKey, unlockingKey, userId, 'password')
+  return loginKey
+}
+
+/** Deletes the user and everything they stored. There is no undo. */
+export async function deleteAccount({ userId }: Unlocked, currentLoginKey: string): Promise<void> {
+  await api.deleteAccount(userId, { currentLoginKey })
+}
+
 /** Returns the new recovery key. The old one stops working. */
 export async function replaceRecoveryKey(unlocked: Unlocked, currentPassword: string): Promise<string> {
   const { userId } = unlocked

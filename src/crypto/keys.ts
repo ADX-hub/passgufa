@@ -55,14 +55,10 @@ function readSalt(settings: KdfSettings): Bytes {
   return salt
 }
 
+const hkdf = (label: string) => ({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: utf8(label) })
+
 async function splitKey(secret: Bytes, loginLabel: string, unlockingLabel: string): Promise<DerivedKeys> {
   const source = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveBits', 'deriveKey'])
-  const hkdf = (label: string) => ({
-    name: 'HKDF',
-    hash: 'SHA-256',
-    salt: new Uint8Array(0),
-    info: utf8(label),
-  })
   const loginKey = await crypto.subtle.deriveBits(hkdf(loginLabel), source, 256)
   const unlockingKey = await crypto.subtle.deriveKey(
     hkdf(unlockingLabel),
@@ -74,20 +70,37 @@ async function splitKey(secret: Bytes, loginLabel: string, unlockingLabel: strin
   return { loginKey: toBase64Url(new Uint8Array(loginKey)), unlockingKey }
 }
 
-export async function deriveKeysFromPassword(password: string, settings: KdfSettings): Promise<DerivedKeys> {
+/** The caller must overwrite the result after use. */
+async function stretch(password: string, settings: KdfSettings): Promise<Bytes> {
   const salt = readSalt(settings)
   if (password.length === 0) throw new Error('Password is empty')
-  const masterKey = await runArgon2id({
+  return runArgon2id({
     password: utf8(normalisePassword(password)),
     salt,
     memoryKib: settings.memoryKib,
     iterations: settings.iterations,
     parallelism: settings.parallelism,
   })
+}
+
+export async function deriveKeysFromPassword(password: string, settings: KdfSettings): Promise<DerivedKeys> {
+  const masterKey = await stretch(password, settings)
   try {
     return await splitKey(masterKey, 'password-manager/v1/login', 'password-manager/v1/unlock')
   } finally {
     masterKey.fill(0)
+  }
+}
+
+/** The key for one export file. Its label keeps it apart from every key above. */
+export async function deriveExportKey(passphrase: string, settings: KdfSettings): Promise<CryptoKey> {
+  const secret = await stretch(passphrase, settings)
+  try {
+    const source = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveKey'])
+    const use = { name: 'AES-GCM', length: 256 }
+    return await crypto.subtle.deriveKey(hkdf('password-manager/v1/export'), source, use, false, ['encrypt', 'decrypt'])
+  } finally {
+    secret.fill(0)
   }
 }
 

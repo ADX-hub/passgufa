@@ -4,6 +4,7 @@ import { explain } from '../account/messages.ts'
 import { LAYERS, useBackButton } from './backButton.ts'
 import { clipboard } from './clipboard.ts'
 import { ErrorText, Sheet } from './parts.tsx'
+import { useUnsaved } from './unsaved.ts'
 
 interface Props {
   userId: string
@@ -16,7 +17,9 @@ export function RecoveryKey({ userId, recoveryKey, onToast, onDone }: Props) {
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  // The key is shown only once, so Back asks about it instead of leaving.
+  // The key is shown only once, so closing or updating the app must ask first.
+  useUnsaved(true)
+  // Back asks about it instead of leaving, for the same reason.
   useBackButton(() => setAsking(true), LAYERS.settings)
 
   async function copy() {

@@ -1,4 +1,4 @@
-import { createContext, use, type RefObject } from 'react'
+import { createContext, use, useEffect, type RefObject } from 'react'
 import type { Account, Field } from '../../vault/model.ts'
 import type { AskUser, Vault, VaultState } from '../../vault/store.ts'
 import type { Entry, Tree } from '../../vault/tree.ts'
@@ -50,10 +50,26 @@ export interface VaultTools {
   undoSaved: (savedAs: Entry<Account>, change: FieldUndo) => void
   /** The account being edited now, if any, so that an undo reaches it too. */
   editorRef: RefObject<Editor | null>
+  /** How the screen shown now wants to be left. */
+  guardRef: RefObject<LeaveGuard | null>
 }
+
+/** Asks about, or saves, unsaved changes first. Then leaves, unless the user stays. */
+export type LeaveGuard = (leave: () => void) => void
 
 export const VaultContext = createContext<VaultTools | null>(null)
 
 export function useVault(): VaultTools {
   return use(VaultContext)!
+}
+
+/** Makes the side menu treat this screen's unsaved changes as its own buttons do. */
+export function useLeaveGuard(guard: LeaveGuard): void {
+  const { guardRef } = useVault()
+  useEffect(() => {
+    guardRef.current = guard
+    return () => {
+      if (guardRef.current === guard) guardRef.current = null
+    }
+  })
 }

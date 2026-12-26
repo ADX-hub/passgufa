@@ -111,6 +111,11 @@ describe('browser code', () => {
           code = code.replaceAll(allowed, '')
         }
       }
+      if (file.endsWith('appUpdate.ts')) {
+        // Only after the user taps Update. It gives no address.
+        expect(code.split('location.reload()')).toHaveLength(2)
+        code = code.replace('location.reload()', '')
+      }
       expect(code, file).not.toMatch(banned)
     }
   })

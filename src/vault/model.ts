@@ -87,7 +87,7 @@ const is =
     value === expected
 
 /** Extra parts are refused too: dropping them could lose a newer version's data. */
-function hasExactly(value: unknown, checks: Record<string, Check>): boolean {
+export function hasExactly(value: unknown, checks: Record<string, Check>): boolean {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
   const names = Object.keys(checks)
   return (

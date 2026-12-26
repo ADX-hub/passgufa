@@ -3,12 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#F2F5F4" />
     <title>Password manager</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Replaced as soon as the app starts. Without it, a lost connection would leave a blank page. -->
+      <p class="starting">Opening… If nothing happens, check your internet connection, then reload this page.</p>
+    </div>
+    <noscript>This app needs JavaScript, because it encrypts everything on your device.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -65,6 +65,12 @@ export interface NewRecoveryKeyRequest extends RecoveryKeyData {
   currentLoginKey: string
 }
 
+export interface DeleteAccountRequest {
+  currentLoginKey: string
+}
+
+/** The most items one vault can hold, counting ones deleted in the last hour. */
+export const MAX_ITEMS = 5000
 /** The largest encrypted item the server accepts, in base64url characters. */
 export const MAX_CIPHERTEXT_CHARACTERS = 64 * 1024
 /** The most items that one request may create or update. */

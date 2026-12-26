@@ -128,7 +128,7 @@ export async function rewrapVaultKey(
 // ---------- Vault items ----------
 
 /** Adds the real length in front and zeros behind, up to the next 256-byte step. */
-function pad(data: Bytes): Bytes {
+export function pad(data: Bytes): Bytes {
   const size = Math.ceil((LENGTH_BYTES + data.length) / PADDING_STEP) * PADDING_STEP
   const padded = new Uint8Array(size)
   new DataView(padded.buffer).setUint32(0, data.length)
@@ -136,7 +136,7 @@ function pad(data: Bytes): Bytes {
   return padded
 }
 
-function unpad(padded: Bytes): Bytes {
+export function unpad(padded: Bytes): Bytes {
   const length = new DataView(padded.buffer).getUint32(0)
   if (length > padded.length - LENGTH_BYTES) throw new DecryptionError()
   return padded.subarray(LENGTH_BYTES, LENGTH_BYTES + length)

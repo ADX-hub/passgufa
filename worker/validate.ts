@@ -2,6 +2,7 @@ import {
   MAX_CIPHERTEXT_CHARACTERS,
   MAX_SAVES,
   type ChangePasswordRequest,
+  type DeleteAccountRequest,
   type KdfSettings,
   type LoginRequest,
   type NewRecoveryKeyRequest,
@@ -137,6 +138,8 @@ export const readNewRecoveryKey = object<NewRecoveryKeyRequest>({
   recoveryLoginKey: key,
   recoveryWrappedVaultKey: wrappedKey,
 })
+
+export const readDeleteAccount = object<DeleteAccountRequest>({ currentLoginKey: key })
 
 export const readEmpty = object<Record<never, never>>({})
 

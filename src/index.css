@@ -7,6 +7,9 @@
   --line: #84938c;
   --red: #a32a1e;
   --pill: #dde6e2;
+  /* Where the content is, for things that stay in place while it scrolls. */
+  --center: 50%;
+  --column: 480px;
   color-scheme: light;
 }
 
@@ -135,6 +138,10 @@ button:disabled {
 }
 
 .primary {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  font-weight: 600;
   height: 54px;
   border-radius: 12px;
   background: var(--green);
@@ -262,7 +269,7 @@ button:disabled {
 .toast {
   position: fixed;
   z-index: 2;
-  left: 50%;
+  left: var(--center);
   bottom: 98px;
   transform: translateX(-50%);
   width: calc(100% - 40px);
@@ -285,7 +292,7 @@ button:disabled {
 
 .lock-warning {
   position: fixed;
-  inset: 16px auto auto 50%;
+  inset: 16px auto auto var(--center);
   transform: translateX(-50%);
   width: calc(100% - 40px);
   max-width: 440px;
@@ -331,11 +338,11 @@ button:disabled {
 .bottom-bar {
   position: fixed;
   z-index: 1;
-  left: 50%;
+  left: var(--center);
   bottom: 0;
   transform: translateX(-50%);
   width: 100%;
-  max-width: 480px;
+  max-width: var(--column);
   padding: 12px 20px max(24px, env(safe-area-inset-bottom));
   background: var(--page);
 }
@@ -593,6 +600,11 @@ button:disabled {
   border-color: var(--red);
 }
 
+.primary.danger {
+  background: var(--red);
+  color: #fff;
+}
+
 .quiet-link {
   color: var(--muted);
 }
@@ -815,7 +827,7 @@ button:disabled {
 .floating {
   position: fixed;
   z-index: 2;
-  left: 50%;
+  left: var(--center);
   bottom: 98px;
   transform: translateX(-50%);
   width: calc(100% - 40px);
@@ -878,4 +890,176 @@ button:disabled {
 .version .different {
   border-left: 4px solid var(--green);
   padding-left: 10px;
+}
+
+/* ---------- Files, messages and wide screens ---------- */
+
+.file {
+  padding: 13px 16px !important;
+}
+
+.content:focus {
+  outline: none;
+}
+
+/* Waits a moment, so that it is not seen when the app starts normally. */
+.starting {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 96px 24px;
+  animation: appear 0s 2s both;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+.banner {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: grid;
+  gap: 8px;
+  padding: 12px 20px;
+  background: var(--text);
+}
+
+.banner p {
+  color: #fff;
+}
+
+.banner div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+main.wide {
+  --center: calc(50% + 140px);
+  --column: min(680px, 100vw - 280px);
+  max-width: none;
+  padding-left: 280px;
+}
+
+.wide .screen {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.wide .home .pills {
+  display: none;
+}
+
+.wide .sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.wide .app-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.wide .sheet {
+  margin: auto;
+  border-radius: 24px;
+}
+
+.side-menu {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 280px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 28px 16px 20px;
+  border-right: 1px solid var(--pill);
+  background: #fff;
+}
+
+.side-menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.side-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px 16px;
+  font-size: 17px;
+}
+
+.side-title svg {
+  width: 36px;
+  height: 36px;
+}
+
+.side-item {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  color: var(--text);
+}
+
+.side-item:hover {
+  background: var(--page);
+}
+
+.side-item[aria-current] {
+  background: var(--pill);
+}
+
+.side-item:focus-visible {
+  outline-offset: -3px;
+}
+
+.side-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.side-count {
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.side-end {
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.tile-28 {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+/* Seen only when reached with the keyboard. */
+.skip {
+  position: absolute;
+  left: -999px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--green);
+  color: #fff;
+}
+
+.skip:focus {
+  z-index: 1;
+  left: 16px;
+  top: 8px;
 }

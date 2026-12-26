@@ -303,6 +303,26 @@ export function createVault(userId: string, key: CryptoKey, server: VaultServer)
         }
       }),
 
+    /**
+     * Adds new items and never touches existing ones. After a failure it can be
+     * called again with the same items, and adds only the ones still missing.
+     */
+    add: (items: { id: string; value: VaultValue }[]) =>
+      queue(async () => {
+        for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+          const missing = items.filter(({ id }) => !state.entries.has(id))
+          if (missing.length === 0) return
+          try {
+            return await commitInParts(missing.map((item): Change => ({ op: 'create', ...item })))
+          } catch (error) {
+            // An earlier try may have got through although its answer was lost.
+            if (!isConflict(error)) throw error
+            await load()
+          }
+        }
+        throw new RequestError('conflict')
+      }),
+
     /** Moves items that lost their section or app into a new one. */
     gatherLost: () =>
       queue(async () => {

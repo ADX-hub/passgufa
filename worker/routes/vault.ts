@@ -1,7 +1,7 @@
 import { and, asc, count, eq, gt, isNull, lt, sql } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import { Hono } from 'hono'
-import type { VaultChange, VaultPage } from '../../shared/api.ts'
+import { MAX_ITEMS, type VaultChange, type VaultPage } from '../../shared/api.ts'
 import { readBody } from '../body.ts'
 import type { AppContext, Database } from '../context.ts'
 import { users, vaultItems } from '../db/schema.ts'
@@ -10,7 +10,6 @@ import { requireSession } from '../session.ts'
 import { readItemId, readVaultChanges } from '../validate.ts'
 
 const PAGE_SIZE = 100
-const MAX_ITEMS = 5000
 const UNDO_MS = 60 * 60 * 1000
 
 export const vault = new Hono<AppContext>()

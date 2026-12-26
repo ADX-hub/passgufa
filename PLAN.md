@@ -196,6 +196,10 @@ The mockup does not cover everything you asked for. My proposals:
 
 **Back button:** goes back one screen, closes an open sheet, or asks about unsaved changes. The browser's history holds only a step number, never a name or ID, and the address never changes. Locking goes back to the first step.
 
+**Wide screens:** from 900px, the sections are in a side menu with Settings and Lock. Narrower screens, including most tablets, keep the phone layout. The menu asks about unsaved changes just as the Back button does.
+
+**Installed app:** the service worker stores only the app's own public files, from a list made when the app is built. Each must match its SHA-256 hash, or the whole new version is refused. It ignores `/api/` and never stores a reply while running. A new version shows "Update available" and waits for a tap, which is refused while something is unsaved. It is a small file of our own in `pwa/` instead of `vite-plugin-pwa`, as that is easier to check.
+
 ## 6. Browser security
 
 - Content Security Policy: everything blocked by default, then only the app's own files allowed. No inline scripts and no other sites. Uploaded pictures appear through temporary in-memory addresses.
@@ -223,11 +227,11 @@ To confirm in stage 3: the migration command asks for a database ID, and we will
 
 ### Export, import and account deletion (stage 5)
 
-- **Export:** one encrypted file, made in the browser. Its key comes from a separate passphrase through Argon2id with its own random salt. The master password and vault key are not in the file.
-- **Import:** the file is decrypted in the browser and every item is re-encrypted with this vault's key before being saved. Imported sections are added; nothing existing is overwritten.
-- **Account deletion:** needs the current password and a clear warning. The user, sessions and all vault items go in one step, with no undo. Encrypted copies can remain in D1's backups for the 7 or 30 days noted in section 3.
+- **Export:** one encrypted file, made in the browser. Its key comes from a separate passphrase through Argon2id with its own random salt. The master password and vault key are not in the file. The current password is checked in the browser first. The passphrase follows the password rules, is typed twice and must differ from the password. One readable line holds the format, salt and IV, and is bound into the encryption.
+- **Import:** the file is decrypted in the browser and every item is re-encrypted with this vault's key before being saved. Imported sections are added; nothing existing is overwritten. The whole file is checked before anything is sent, and every item gets a new ID. More than 200 items need several requests, so a lost connection can leave part of an import saved; trying again adds only what is missing.
+- **Account deletion:** needs the current password and a clear warning. The user, sessions and all vault items go in one step, or none do, with no undo. Encrypted copies can remain in D1's backups for the 7 or 30 days noted in section 3.
 
-Main packages, added only when a stage needs them: `hono`, `drizzle-orm`, `drizzle-kit`, `hash-wasm`, `vitest`, `@cloudflare/vitest-plugin`, `vite-plugin-pwa`, `simple-icons`, `@fontsource-variable/figtree`, and `playwright-core` for tests in the Chrome or Edge already on this computer.
+Main packages, added only when a stage needs them: `hono`, `drizzle-orm`, `drizzle-kit`, `hash-wasm`, `vitest`, `@cloudflare/vitest-plugin`, `simple-icons`, `@fontsource-variable/figtree`, and `playwright-core` for tests in the Chrome or Edge already on this computer.
 
 ## 8. Stages
 
@@ -244,3 +248,29 @@ Each stage ends with a stop for your approval, then a git commit. Only fake data
 ## 9. Not included
 
 Because you did not ask for them: offline access to the vault, sharing between users, browser autofill, and importing from other password managers.
+
+## 10. Security review (stage 5, 26 December 2026)
+
+Done by the same assistant that wrote the code, on the built app with a local database. It does not replace an independent review.
+
+| Checked | How | Result |
+|---|---|---|
+| Nothing secret is sent or stored readable | Tests search every request and the whole database for passwords, keys, names and pictures | Passed |
+| Every vault query uses the signed-in user's ID | Read each query, and tests with a second user | Passed |
+| Security policy | Real browser: inline scripts, `eval`, other sites and outside code are blocked, and the app works without breaking the policy | Passed |
+| Service worker | Real browser: its store was listed after using a vault, and searched for API replies | Only the app's public files |
+| Browser storage, history and address | Real browser and a rule that fails the tests if the code uses them | Empty; history holds only step numbers |
+| Export files | Wrong passphrase, changed bytes, weaker settings and badly formed contents | All refused, nothing changed |
+| Account deletion | Made each step fail in turn, and changed the password at the same moment | All or nothing |
+| Packages | `npm audit` | None in what users receive; one problem in a development tool, below |
+
+### Still unsolved
+
+1. **Development tool:** `drizzle-kit`, which writes the database files, uses an old `esbuild` with a moderate warning. It affects only that tool's development server, which this project never starts, and it is not in the app. The offered fix is a much older version, so it was left.
+2. **Never tried online:** Cloudflare's real database, rate limiter, visitor addresses and the free plan's 10 ms limit are untested, above all for large imports. Check these before real use.
+3. **Never tried on a real phone:** installing, saving an export file and the Back gesture were tested only in Chrome on a computer.
+4. **No independent review** of the encryption or the code.
+5. **Built into this design:** the honest limits in section 2, sign-up showing which names are taken, and someone being able to delay another person's sign-in.
+6. **Export files can be guessed at offline** by anyone who has a copy, without any limit on tries. Only a strong passphrase protects them.
+7. **Cloudflare settings that rewrite pages** must stay off for this site. The service worker would refuse the changed page, and updates would stop arriving.
+8. **Request logs:** Cloudflare's logs are on in `cloudflare.config.ts`. They can hold visitor addresses and random item IDs, but no vault contents.

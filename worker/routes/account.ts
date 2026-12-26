@@ -2,12 +2,12 @@ import { and, eq, ne, sql } from 'drizzle-orm'
 import { Hono, type Context } from 'hono'
 import { readBody } from '../body.ts'
 import type { AppContext } from '../context.ts'
-import { sessions, users } from '../db/schema.ts'
+import { sessions, users, vaultItems } from '../db/schema.ts'
 import { ApiError } from '../errors.ts'
 import { limitGuesses } from '../rateLimit.ts'
 import { matchesHash, sha256 } from '../security.ts'
-import { requireSession } from '../session.ts'
-import { readChangePassword, readEmpty, readNewRecoveryKey } from '../validate.ts'
+import { clearSessionCookie, requireSession } from '../session.ts'
+import { readChangePassword, readDeleteAccount, readEmpty, readNewRecoveryKey } from '../validate.ts'
 
 export const account = new Hono<AppContext>()
 account.use(requireSession)
@@ -78,5 +78,26 @@ account.post('/recovery-key', async (c) => {
 account.post('/recovery-confirmed', async (c) => {
   await readBody(c, readEmpty)
   await c.var.db.update(users).set({ recoveryConfirmedAt: Date.now() }).where(eq(users.id, c.var.user.id))
+  return c.json({ ok: true })
+})
+
+account.post('/delete', async (c) => {
+  const { db, user } = c.var
+  const body = await readBody(c, readDeleteAccount)
+  await requireCurrentPassword(c, body.currentLoginKey)
+  // Does nothing if the password was changed a moment ago, for example by the real owner.
+  const unchanged = sql`exists (select 1 from ${users} where ${users.id} = ${user.id} and ${users.loginKeyHash} = ${user.loginKeyHash})`
+
+  // One database transaction: either every line below happens, or none does.
+  const [, , deleted] = await db.batch([
+    db.delete(vaultItems).where(and(eq(vaultItems.userId, user.id), unchanged)),
+    db.delete(sessions).where(and(eq(sessions.userId, user.id), unchanged)),
+    db
+      .delete(users)
+      .where(and(eq(users.id, user.id), eq(users.loginKeyHash, user.loginKeyHash)))
+      .returning({ id: users.id }),
+  ])
+  if (deleted.length === 0) throw new ApiError('conflict', 409)
+  clearSessionCookie(c)
   return c.json({ ok: true })
 })

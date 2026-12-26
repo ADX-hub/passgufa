@@ -6,6 +6,7 @@ import { toBase64Url } from '../../src/crypto/bytes.ts'
 import { encryptItem, generateVaultKey } from '../../src/crypto/vault.ts'
 import type { Account, App, Field, Item, Picture, Section } from '../../src/vault/model.ts'
 import { createVault, TooLargeError, type AskUser, type Vault } from '../../src/vault/store.ts'
+import { asNewItems, itemsToExport } from '../../src/vault/transfer.ts'
 import { search, treeOf, type Entry } from '../../src/vault/tree.ts'
 import { Browser, newUser, sealedItem, uniqueIp, wholeDatabase } from './client.ts'
 
@@ -429,4 +430,43 @@ it('searches in memory, without sending anything', async () => {
   expect(search(withPin, '4821')).toEqual([])
   expect(search(tree, '  ')).toEqual([])
   expect(send).not.toHaveBeenCalled()
+})
+
+describe('importing', () => {
+  const many = (sections: number) =>
+    asNewItems(
+      Array.from({ length: sections }, (_, i) => ({ id: `${i}`, value: section(`Imported ${i}`, i) })),
+      phone.vault.getState().entries,
+    )
+
+  it('adds a copy of everything and leaves what was there exactly as it was', async () => {
+    await filled()
+    const before = new Map(phone.vault.getState().entries)
+    const items = asNewItems(itemsToExport(before), before)
+    await phone.vault.add(items)
+    await laptop.vault.load()
+    const after = laptop.vault.getState().entries
+    expect(after.size).toBe(before.size * 2)
+    for (const [id, entry] of before) expect(after.get(id)).toEqual(entry)
+    for (const { id, value } of items) expect(after.get(id)?.value).toEqual(value)
+    const list = names(laptop.vault)
+    expect(list.slice(2)).toEqual(list.slice(0, 2))
+  })
+
+  it.each(['before', 'after'] as const)('can continue when the connection drops %s a part is saved', async (moment) => {
+    const items = many(450) // Three requests of at most 200.
+    await phone.vault.add(items.slice(0, 200))
+    phone.fail.next = moment
+    await expect(phone.vault.add(items)).rejects.toThrow()
+    await phone.vault.add(items)
+    await phone.vault.load()
+    expect(phone.vault.getState().entries.size).toBe(450)
+  })
+
+  it('sends nothing at all if one item is too large', async () => {
+    const items = many(250)
+    ;(items[249].value as Section).name = 'x'.repeat(60_000)
+    await expect(phone.vault.add(items)).rejects.toThrow(TooLargeError)
+    expect(await phone.browser.items()).toEqual([])
+  })
 })

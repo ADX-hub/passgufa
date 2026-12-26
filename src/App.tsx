@@ -9,14 +9,18 @@ import { createVault, type Vault } from './vault/store.ts'
 import { LockWarning, Toast, type ToastContent } from './ui/parts.tsx'
 import { Recover } from './ui/Recover.tsx'
 import { RecoveryKey } from './ui/RecoveryKey.tsx'
-import { ChangePassword, NewRecoveryKey, Settings, Unconfirmed } from './ui/Settings.tsx'
+import { updateNow, useOnline, useUpdateAvailable } from './ui/appUpdate.ts'
+import { DeleteAccount } from './ui/DeleteAccount.tsx'
+import { ChangePassword, NewRecoveryKey, Settings, Unconfirmed, type SettingsPage } from './ui/Settings.tsx'
 import { SignIn } from './ui/SignIn.tsx'
+import { Export, Import } from './ui/Transfer.tsx'
+import { useKeyboardStart, useWide } from './ui/useWide.ts'
 
 type LockedState = { unlocked: null; screen: 'sign-in' | 'recover' }
 type UnlockedState = {
   unlocked: Unlocked
   vault: Vault
-  screen: 'home' | 'settings' | 'change-password' | 'new-recovery-key' | 'unconfirmed' | { recoveryKey: string }
+  screen: 'home' | 'settings' | SettingsPage | 'unconfirmed' | { recoveryKey: string }
 }
 
 /** Everything secret lives in this one value, so locking drops all of it at once. */
@@ -31,6 +35,9 @@ export default function App() {
   const [warning, setWarning] = useState<number | null>(null)
   const toastTimer = useRef(0)
   const openVault = useRef<Vault | null>(null)
+  const wide = useWide()
+  const online = useOnline()
+  const updateAvailable = useUpdateAvailable()
 
   const say = useCallback((text: string, options: { undo?: () => void; ms?: number } = {}) => {
     const { undo } = options
@@ -127,8 +134,7 @@ export default function App() {
         return (
           <Settings
             onBack={() => show('home')}
-            onPassword={() => show('change-password')}
-            onRecoveryKey={() => show('new-recovery-key')}
+            onOpen={show}
           />
         )
       case 'change-password':
@@ -151,6 +157,32 @@ export default function App() {
             onBack={() => show('settings')}
           />
         )
+      case 'export':
+        return <Export unlocked={unlocked} vault={state.vault} identifier={identifier} onBack={() => show('settings')} />
+      case 'import':
+        return (
+          <Import
+            vault={state.vault}
+            onBack={() => show('settings')}
+            onDone={(summary) => {
+              show('home')
+              say(summary, { ms: 5000 })
+            }}
+          />
+        )
+      case 'delete-account':
+        return (
+          <DeleteAccount
+            unlocked={unlocked}
+            onBack={() => show('settings')}
+            onExport={() => show('export')}
+            onDeleted={() => {
+              lock()
+              setIdentifier('')
+              say('Your account was deleted', { ms: 5000 })
+            }}
+          />
+        )
       case 'unconfirmed':
         return (
           <Unconfirmed
@@ -164,20 +196,51 @@ export default function App() {
     }
   }
 
+  const { screen } = state
+  /** The menu stays away while a recovery key is shown or asked about. */
+  const menu = wide && state.unlocked !== null && typeof screen === 'string' && screen !== 'unconfirmed'
+  const start = useKeyboardStart(`${isUnlocked} ${typeof screen === 'string' ? screen : 'recovery-key'}`)
+
+  function update() {
+    if (hasUnsaved()) return say('Save your changes first, then update.', { ms: 4000 })
+    if (isUnlocked) lock()
+    updateNow()
+  }
+
   return (
-    <main>
-      {renderScreen()}
+    <main className={menu ? 'wide' : undefined}>
+      {(!online || updateAvailable) && (
+        <div className="banner" role="status">
+          {!online && <p>You're offline. You can't sign in or save until you're connected again.</p>}
+          {updateAvailable && (
+            <div>
+              <p>
+                <strong>Update available.</strong> {isUnlocked && "You'll need to sign in again."}
+              </p>
+              <button className="pill" onClick={update}>
+                Update
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       {state.unlocked && (
         // Stays while in Settings, so an undo still works there and a failed one is shown.
         <VaultApp
           vault={state.vault}
           hidden={state.screen !== 'home'}
+          menu={menu}
+          onShow={() => show('home')}
           say={say}
           hush={hush}
           onSettings={() => show('settings')}
           onLock={lock}
         />
       )}
+      {/* After the menu, so that the keyboard reaches both in the order they are seen. */}
+      <div ref={start} id="settings" className="content" tabIndex={-1}>
+        {renderScreen()}
+      </div>
       <Toast toast={toast} />
       {warning !== null && <LockWarning seconds={warning} />}
     </main>

@@ -1,6 +1,7 @@
 import type {
   ApiErrorCode,
   ChangePasswordRequest,
+  DeleteAccountRequest,
   KdfSettings,
   LoginRequest,
   LoginResponse,
@@ -60,6 +61,7 @@ export const api = {
   logout: () => post('/auth/logout', {}),
   changePassword: (userId: string, body: ChangePasswordRequest) => post('/account/password', body, userId),
   newRecoveryKey: (userId: string, body: NewRecoveryKeyRequest) => post('/account/recovery-key', body, userId),
+  deleteAccount: (userId: string, body: DeleteAccountRequest) => post('/account/delete', body, userId),
   vaultPage: (userId: string, after: string | null) =>
     request<VaultPage>(`/vault/items${after === null ? '' : `?after=${after}`}`, undefined, userId),
   changeVault: (userId: string, changes: VaultChange[]) => post('/vault/changes', { changes }, userId),

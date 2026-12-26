@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { LAYERS, useBackButton } from './backButton.ts'
 
 interface FieldProps {
@@ -71,7 +71,9 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   useBackButton(onClose, LAYERS.sheet)
-  useEffect(() => {
+  // A layout effect closes it while it is still on the page, and only then does
+  // the browser put the keyboard back on the button that opened it.
+  useLayoutEffect(() => {
     const element = dialog.current
     element?.showModal()
     return () => element?.close()

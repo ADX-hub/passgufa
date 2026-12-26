@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { search } from '../../vault/tree.ts'
 import { GearIcon } from '../parts.tsx'
 import { hasUnsaved } from '../unsaved.ts'
-import { useVault } from './context.ts'
+import { useLeaveGuard, useVault } from './context.ts'
 import { countAccounts } from './lists.ts'
 import { AppTile, BottomBar, OrderList, SectionPicture } from './pieces.tsx'
-import { LeaveOrderSheet, LeaveUndoSheet, NewItemSheet } from './sheets.tsx'
+import { LeaveOrderSheet, NewItemSheet } from './sheets.tsx'
 import { SaveProblem } from './SaveProblem.tsx'
 import { useSaver } from './useSaver.ts'
 
@@ -81,7 +81,7 @@ export function HomeScreen({ query, onQuery, onSettings, onLock }: Props) {
   const searching = query.trim() !== ''
 
   const leave = (action: () => void) => (hasUnsaved('edit') ? setLeaving(() => action) : action())
-  const lock = () => (hasUnsaved('undo') ? setLeaving(() => onLock) : leave(onLock))
+  useLeaveGuard(leave)
 
   return (
     <div className="screen home">
@@ -91,7 +91,7 @@ export function HomeScreen({ query, onQuery, onSettings, onLock }: Props) {
           <button className="pill icon" aria-label="Settings" onClick={() => leave(onSettings)}>
             <GearIcon />
           </button>
-          <button className="pill" onClick={() => lock()}>
+          <button className="pill" onClick={() => leave(onLock)}>
             Lock
           </button>
         </div>
@@ -169,12 +169,7 @@ export function HomeScreen({ query, onQuery, onSettings, onLock }: Props) {
         </>
       )}
       {mode === 'new' && <NewItemSheet onClose={() => setMode(null)} />}
-      {leaving &&
-        (mode === 'order' ? (
-          <LeaveOrderSheet onDiscard={leaving} onStay={() => setLeaving(null)} />
-        ) : (
-          <LeaveUndoSheet onDiscard={leaving} onStay={() => setLeaving(null)} />
-        ))}
+      {leaving && <LeaveOrderSheet onDiscard={leaving} onStay={() => setLeaving(null)} />}
     </div>
   )
 }

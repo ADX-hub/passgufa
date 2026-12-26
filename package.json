@@ -16,6 +16,7 @@
     "preview": "vite preview",
     "setup:local": "node scripts/setup-local.mjs",
     "icons": "node scripts/make-icons.mjs",
+    "app-icons": "node scripts/make-app-icons.mjs",
     "db:generate": "drizzle-kit generate",
     "deploy": "cf deploy"
   },
