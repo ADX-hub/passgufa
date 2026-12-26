@@ -13,7 +13,7 @@ Everything here fits Cloudflare's **Workers Free** plan. On that plan you aren't
 | Free plan limit | What it means here |
 |---|---|
 | 100,000 requests a day | Signing in, loading and saving count. The app's own files don't |
-| 10 ms of processing per request | **The main risk.** Large imports regularly go over it. None was stopped in testing, but Cloudflare may stop them |
+| 10 ms of processing per request | **The main risk.** Large imports regularly went over it, so they are now sent in smaller pieces. Cloudflare may stop requests that go over |
 | 5 million database rows read and 100,000 written a day | Far more than a demo needs |
 | 500 MB per database, 5 GB per account | Far more than a demo needs |
 | 0.5 GB of logs a day, kept for 7 days | Logging stops for the day if this is reached |
@@ -252,4 +252,6 @@ Nothing else in the Cloudflare account was changed. No payment card was asked fo
 | Finishing recovery | 1 | 8 ms | 8 ms | 0 |
 | Deleting an account | 2 | 8 ms | 8 ms | 0 |
 
-Every one of these requests finished. Cloudflare may still stop requests that go over, with error 1102. If that happens during an import, **Try again** adds only what's missing. Saving fewer items at a time should help, but hasn't been tried.
+Every one of these requests finished. Cloudflare may still stop requests that go over, with error 1102. If that happens during an import, **Try again** adds only what's missing.
+
+These figures are from before imports were changed to send at most 50 items at a time instead of 200. On a computer, that cut the work per request to about 40%. It hasn't been measured online yet.

@@ -1,5 +1,6 @@
 // Made by scripts/make-icons.mjs. Do not edit by hand.
 // Most icons: Simple Icons (https://simpleicons.org), CC0 1.0.
+// Android: made by Google, CC BY 3.0. The full credit is in public/licences.txt.
 // LinkedIn, Amazon, Microsoft, Yahoo, Slack and Skype: Font Awesome Free 7 by
 // @fontawesome (https://fontawesome.com), CC BY 4.0. Copyright Fonticons, Inc.
 // Brand names and logos belong to their owners.

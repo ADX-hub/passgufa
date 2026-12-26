@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { parseIdentifier } from '../../shared/identifier.ts'
 import { MAX_ITEMS } from '../../shared/api.ts'
 import { checkPassword, type Unlocked } from '../account/account.ts'
@@ -117,6 +117,7 @@ export function Import({ vault, onBack, onDone }: ImportProps) {
   /** Ready to add. Their new IDs are fixed, so trying again cannot add one twice. */
   const [items, setItems] = useState<TransferItem[] | null>(null)
   const [adding, setAdding] = useState(false)
+  const { entries: saved } = useSyncExternalStore(vault.subscribe, vault.getState)
   const [problem, setProblem] = useState('')
 
   const { busy, error, onSubmit } = useSubmit(async (form) => {
@@ -173,7 +174,7 @@ export function Import({ vault, onBack, onDone }: ImportProps) {
         </p>
         <ErrorText>{problem}</ErrorText>
         <button className="primary" disabled={working} onClick={() => void add(items)}>
-          {adding ? 'Adding…' : problem ? 'Try again' : 'Add them'}
+          {adding ? `Adding… ${items.filter(({ id }) => saved.has(id)).length} of ${items.length}` : problem ? 'Try again' : 'Add them'}
         </button>
         <button className="link" disabled={working} onClick={onBack}>
           Cancel

@@ -15,9 +15,10 @@ interface Props {
   onSignedIn: (unlocked: Unlocked, recoveryConfirmed: boolean) => void
   onSignedUp: (unlocked: Unlocked, recoveryKey: string) => void
   onForgot: () => void
+  onDemo: () => void
 }
 
-export function SignIn({ identifier: remembered, onIdentifier, onSignedIn, onSignedUp, onForgot }: Props) {
+export function SignIn({ identifier: remembered, onIdentifier, onSignedIn, onSignedUp, onForgot, onDemo }: Props) {
   const [mode, setMode] = useState<'sign-in' | 'create' | 'closed'>('sign-in')
   const creating = mode === 'create'
   const [asking, setAsking] = useState(false)
@@ -71,6 +72,9 @@ export function SignIn({ identifier: remembered, onIdentifier, onSignedIn, onSig
         <button className="primary" autoFocus onClick={() => choose('sign-in')}>
           I already have an account
         </button>
+        <button className="secondary" onClick={onDemo}>
+          Try the demo
+        </button>
       </div>
     )
   }
@@ -109,9 +113,14 @@ export function SignIn({ identifier: remembered, onIdentifier, onSignedIn, onSig
         {creating ? 'I already have an account' : 'Create an account'}
       </button>
       {!creating && (
-        <button type="button" className="link quiet" disabled={busy} onClick={onForgot}>
-          Forgot your password?
-        </button>
+        <>
+          <button type="button" className="link quiet" disabled={busy} onClick={onForgot}>
+            Forgot your password?
+          </button>
+          <button type="button" className="secondary" disabled={busy} onClick={onDemo}>
+            Try the demo
+          </button>
+        </>
       )}
     </form>
   )

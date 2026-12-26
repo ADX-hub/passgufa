@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Unlocked } from './account/account.ts'
 import { api } from './account/api.ts'
 import { watchForAutoLock } from './account/autoLock.ts'
+import { createDemo } from './demo/demo.ts'
+import { LAYERS, useBackButton } from './ui/backButton.ts'
 import { hasUnsaved } from './ui/unsaved.ts'
 import { VaultApp } from './ui/vault/VaultApp.tsx'
 import { forgetPictures } from './vault/pictures.ts'
@@ -17,6 +19,8 @@ import { Export, Import } from './ui/Transfer.tsx'
 import { useKeyboardStart, useWide } from './ui/useWide.ts'
 
 type LockedState = { unlocked: null; screen: 'sign-in' | 'recover' }
+/** Has no account in it, so nothing here can be sent to the server. */
+type DemoState = { unlocked: null; screen: 'demo'; vault: Vault }
 type UnlockedState = {
   unlocked: Unlocked
   vault: Vault
@@ -24,9 +28,25 @@ type UnlockedState = {
 }
 
 /** Everything secret lives in this one value, so locking drops all of it at once. */
-type State = LockedState | UnlockedState
+type State = LockedState | DemoState | UnlockedState
 
 const LOCKED: LockedState = { unlocked: null, screen: 'sign-in' }
+
+/** Always on screen in the demo. The Back button leaves too, from its first screen. */
+function DemoBanner({ onLeave }: { onLeave: () => void }) {
+  useBackButton(onLeave, LAYERS.demo)
+  return (
+    <div>
+      <p>
+        <strong className="demo-label">Demo</strong> Made-up data, never saved or sent. It resets when you leave or
+        reload.
+      </p>
+      <button className="pill" onClick={onLeave}>
+        Leave demo
+      </button>
+    </div>
+  )
+}
 
 export default function App() {
   const [state, setState] = useState<State>(LOCKED)
@@ -60,16 +80,31 @@ export default function App() {
     setToast(null)
   }, [])
 
-  const lock = useCallback(() => {
+  /** Drops the vault and everything decrypted, and returns to the sign-in screen. */
+  const close = useCallback(() => {
     openVault.current?.close()
     openVault.current = null
     forgetPictures()
     setState(LOCKED)
     hush()
     setWarning(null)
+  }, [hush])
+
+  const lock = useCallback(() => {
+    close()
     // The keys are already gone. If this fails, the session still ends within 12 hours.
     api.logout().catch(() => {})
-  }, [hush])
+  }, [close])
+
+  const inDemo = state.screen === 'demo'
+  async function openDemo() {
+    const vault = await createDemo()
+    // Signing in may have finished meanwhile.
+    if (openVault.current) return vault.close()
+    openVault.current = vault
+    hush()
+    setState({ unlocked: null, screen: 'demo', vault })
+  }
 
   const isUnlocked = state.unlocked !== null
   useEffect(
@@ -80,17 +115,18 @@ export default function App() {
   useEffect(() => {
     // The browser then asks before closing or reloading the page.
     const onLeave = (event: BeforeUnloadEvent) => {
-      if (hasUnsaved()) event.preventDefault()
+      if (hasUnsaved() && !inDemo) event.preventDefault()
     }
     window.addEventListener('beforeunload', onLeave)
     return () => window.removeEventListener('beforeunload', onLeave)
-  }, [])
+  }, [inDemo])
 
   /** Changes screen only while unlocked, so slow work cannot undo a lock. */
   const show = (screen: UnlockedState['screen'], unlocked?: Unlocked) =>
     setState((now) => (now.unlocked === null ? now : { ...now, unlocked: unlocked ?? now.unlocked, screen }))
 
   function renderScreen() {
+    if (state.screen === 'demo') return null
     if (state.unlocked === null) {
       const open = (unlocked: Unlocked, screen: UnlockedState['screen']) => {
         const { userId, vaultKey } = unlocked
@@ -98,6 +134,7 @@ export default function App() {
           page: (after) => api.vaultPage(userId, after),
           change: (changes) => api.changeVault(userId, changes),
         })
+        openVault.current?.close()
         openVault.current = vault
         setState({ unlocked, vault, screen })
       }
@@ -114,6 +151,7 @@ export default function App() {
           onSignedIn={(unlocked, confirmed) => open(unlocked, confirmed ? 'home' : 'unconfirmed')}
           onSignedUp={(unlocked, recoveryKey) => open(unlocked, { recoveryKey })}
           onForgot={() => setState({ unlocked: null, screen: 'recover' })}
+          onDemo={() => void openDemo()}
         />
       )
     }
@@ -198,20 +236,27 @@ export default function App() {
 
   const { screen } = state
   /** The menu stays away while a recovery key is shown or asked about. */
-  const menu = wide && state.unlocked !== null && typeof screen === 'string' && screen !== 'unconfirmed'
+  const menu = wide && 'vault' in state && typeof screen === 'string' && screen !== 'unconfirmed'
   const start = useKeyboardStart(`${isUnlocked} ${typeof screen === 'string' ? screen : 'recovery-key'}`)
 
   function update() {
-    if (hasUnsaved()) return say('Save your changes first, then update.', { ms: 4000 })
+    if (!inDemo && hasUnsaved()) return say('Save your changes first, then update.', { ms: 4000 })
+    if (inDemo) {
+      close()
+      // Once the demo is off the screen, as unsaved typing would stop the update.
+      return void setTimeout(updateNow)
+    }
     if (isUnlocked) lock()
     updateNow()
   }
 
   return (
     <main className={menu ? 'wide' : undefined}>
-      {(!online || updateAvailable) && (
+      {(!online || updateAvailable || inDemo) && (
         <div className="banner" role="status">
-          {!online && <p>You're offline. You can't sign in or save until you're connected again.</p>}
+          {inDemo && <DemoBanner onLeave={close} />}
+          {/* The demo needs no connection. */}
+          {!online && !inDemo && <p>You're offline. You can't sign in or save until you're connected again.</p>}
           {updateAvailable && (
             <div>
               <p>
@@ -224,17 +269,17 @@ export default function App() {
           )}
         </div>
       )}
-      {state.unlocked && (
+      {'vault' in state && (
         // Stays while in Settings, so an undo still works there and a failed one is shown.
         <VaultApp
           vault={state.vault}
-          hidden={state.screen !== 'home'}
+          hidden={state.screen !== 'home' && !inDemo}
           menu={menu}
           onShow={() => show('home')}
           say={say}
           hush={hush}
-          onSettings={() => show('settings')}
-          onLock={lock}
+          onSettings={inDemo ? undefined : () => show('settings')}
+          onLock={inDemo ? undefined : lock}
         />
       )}
       {/* After the menu, so that the keyboard reaches both in the order they are seen. */}

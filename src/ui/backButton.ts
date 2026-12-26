@@ -9,7 +9,7 @@ import { useEffect, useRef } from 'react'
  * only here, in memory, and is forgotten when the app locks.
  */
 
-export const LAYERS = { screen: 0, order: 1, settings: 2, sheet: 3 }
+export const LAYERS = { demo: -1, screen: 0, order: 1, settings: 2, sheet: 3 }
 
 interface Step {
   layer: number

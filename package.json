@@ -1,6 +1,7 @@
 {
   "name": "password-manager",
   "private": true,
+  "license": "MIT",
   "version": "0.0.0",
   "type": "module",
   "engines": {
@@ -17,6 +18,7 @@
     "preview": "vite preview",
     "setup:local": "node scripts/setup-local.mjs",
     "icons": "node scripts/make-icons.mjs",
+    "licences": "node scripts/make-licences.mjs",
     "app-icons": "node scripts/make-app-icons.mjs",
     "db:generate": "drizzle-kit generate",
     "online:secret": "node scripts/make-online-secret.mjs",

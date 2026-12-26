@@ -5,7 +5,7 @@ import { RequestError } from '../../src/account/requestError.ts'
 import { toBase64Url } from '../../src/crypto/bytes.ts'
 import { encryptItem, generateVaultKey } from '../../src/crypto/vault.ts'
 import type { Account, App, Field, Item, Picture, Section } from '../../src/vault/model.ts'
-import { createVault, TooLargeError, type AskUser, type Vault } from '../../src/vault/store.ts'
+import { createVault, IMPORT_PART, TooLargeError, type AskUser, type Vault } from '../../src/vault/store.ts'
 import { asNewItems, itemsToExport } from '../../src/vault/transfer.ts'
 import { search, treeOf, type Entry } from '../../src/vault/tree.ts'
 import { Browser, newUser, sealedItem, uniqueIp, wholeDatabase } from './client.ts'
@@ -34,7 +34,9 @@ interface Device {
   vault: Vault
   browser: Browser
   /** What to break on the next change: before it is saved, or after. */
-  fail: { next: 'before' | 'after' | ApiErrorCode | null }
+  fail: { next: 'before' | 'after' | ApiErrorCode | null; /** How many changes to let through first. */ skip?: number }
+  /** The size of each change that was sent. */
+  sent: { items: number; characters: number }[]
 }
 
 let userId: string
@@ -47,6 +49,7 @@ async function device(): Promise<Device> {
   const browser = new Browser(uniqueIp())
   browser.cookie = cookie
   const fail: Device['fail'] = { next: null }
+  const sent: Device['sent'] = []
   const read = async (response: Response) => {
     const reply = await response.json()
     if (!response.ok) throw new RequestError((reply as { error: ApiErrorCode }).error)
@@ -56,6 +59,9 @@ async function device(): Promise<Device> {
     page: async (after) =>
       (await read(await browser.get(`/vault/items${after === null ? '' : `?after=${after}`}`))) as VaultPage,
     change: async (changes) => {
+      const characters = changes.reduce((sum, change) => sum + ('sealed' in change ? change.sealed.ciphertext.length : 0), 0)
+      sent.push({ items: changes.length, characters })
+      if (fail.skip) return fail.skip--, read(await browser.post('/vault/changes', { changes }))
       const { next } = fail
       fail.next = null
       if (next === 'before') throw new RequestError('offline')
@@ -66,7 +72,7 @@ async function device(): Promise<Device> {
     },
   })
   await vault.load()
-  return { vault, browser, fail }
+  return { vault, browser, fail, sent }
 }
 
 const entryOf = <T extends Item>(vault: Vault, id: string) => vault.getState().entries.get(id) as Entry<T> | undefined
@@ -454,13 +460,33 @@ describe('importing', () => {
   })
 
   it.each(['before', 'after'] as const)('can continue when the connection drops %s a part is saved', async (moment) => {
-    const items = many(450) // Three requests of at most 200.
-    await phone.vault.add(items.slice(0, 200))
-    phone.fail.next = moment
-    await expect(phone.vault.add(items)).rejects.toThrow()
+    laptop = await device()
+    const items = many(230) // Five requests.
+    Object.assign(phone.fail, { next: moment, skip: 2 })
+    await expect(phone.vault.add(items)).rejects.toThrow('offline')
+    expect(phone.vault.getState().entries.size).toBe(100)
+    // Drops again, in another place, before it finishes.
+    Object.assign(phone.fail, { next: moment, skip: 1 })
+    await expect(phone.vault.add(items)).rejects.toThrow('offline')
     await phone.vault.add(items)
-    await phone.vault.load()
-    expect(phone.vault.getState().entries.size).toBe(450)
+    await laptop.vault.load()
+    // Each one is there once, and nothing else is.
+    const saved = [...laptop.vault.getState().entries.values()]
+    expect(saved.map((entry) => (entry.value as Section).name).sort()).toEqual(items.map(({ value }) => (value as Section).name).sort())
+    expect(saved.every((entry) => entry.revision === 1)).toBe(true)
+  })
+
+  it('sends small pieces, by number and by size', async () => {
+    await phone.vault.add(many(230))
+    expect(phone.sent.map(({ items }) => items)).toEqual([50, 50, 50, 50, 30])
+    phone.sent.length = 0
+    // Pictures as large as the app ever makes them.
+    const data = toBase64Url(new Uint8Array(30_000).fill(7).with(0, 0xff).with(1, 0xd8).with(2, 0xff))
+    const large = Array.from({ length: 20 }, () => ({ id: newId(), value: { ...picture(), type: 'image/jpeg', data } as Picture }))
+    await phone.vault.add(large)
+    expect(phone.sent.length).toBeGreaterThan(1)
+    for (const { characters } of phone.sent) expect(characters).toBeLessThanOrEqual(IMPORT_PART.characters)
+    expect(phone.sent.reduce((sum, { items }) => sum + items, 0)).toBe(20)
   })
 
   it('sends nothing at all if one item is too large', async () => {

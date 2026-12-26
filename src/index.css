@@ -946,6 +946,18 @@ button:disabled {
   gap: 12px;
 }
 
+.demo-label {
+  margin-right: 4px;
+  border-radius: 6px;
+  padding: 2px 8px;
+  background: #ffd766;
+  color: var(--text);
+}
+
+.banner .pill {
+  flex-shrink: 0;
+}
+
 main.wide {
   --center: calc(50% + 140px);
   --column: min(680px, 100vw - 280px);

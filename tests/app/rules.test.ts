@@ -43,6 +43,13 @@ describe('password rules', () => {
     async (password) => expect(await findPasswordProblem(password, null)).toMatch(/too common/),
   )
 
+  it('has nothing shaped like an email address in the list of common passwords', () => {
+    const entries = readFileSync('src/account/commonPasswords.txt', 'utf8').split(/\r?\n/)
+    expect(entries.length).toBeGreaterThan(28_000)
+    // Also catches "@example.com" alone. Only the number is shown, never the entries.
+    expect(entries.filter((entry) => /@.*\./.test(entry)).length).toBe(0)
+  })
+
   it('refuses the username in any capitals', async () => {
     expect(await findPasswordProblem('my FAKE.User secret', user)).toContain('username')
   })

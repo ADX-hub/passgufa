@@ -10,8 +10,9 @@ interface Props {
   place: Place | null
   onSkip: () => void
   onOpen: (place: Place) => void
-  onSettings: () => void
-  onLock: () => void
+  /** Left out in the demo, as on the home screen. */
+  onSettings?: () => void
+  onLock?: () => void
 }
 
 /** The section that this screen belongs to, if any. */
@@ -54,12 +55,16 @@ export function SideMenu({ tree, place, onSkip, onOpen, onSettings, onLock }: Pr
         ))}
       </ul>
       <div className="side-end">
-        <button className="side-item" aria-current={mark(place === null)} onClick={onSettings}>
-          Settings
-        </button>
-        <button className="side-item" onClick={onLock}>
-          Lock
-        </button>
+        {onSettings && (
+          <button className="side-item" aria-current={mark(place === null)} onClick={onSettings}>
+            Settings
+          </button>
+        )}
+        {onLock && (
+          <button className="side-item" onClick={onLock}>
+            Lock
+          </button>
+        )}
       </div>
     </nav>
   )

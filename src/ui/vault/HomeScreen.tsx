@@ -12,8 +12,9 @@ import { useSaver } from './useSaver.ts'
 interface Props {
   query: string
   onQuery: (query: string) => void
-  onSettings: () => void
-  onLock: () => void
+  /** Left out in the demo, which has no account to change or lock. */
+  onSettings?: () => void
+  onLock?: () => void
 }
 
 /** Things the user must know about, because they are not in the lists below. */
@@ -88,12 +89,16 @@ export function HomeScreen({ query, onQuery, onSettings, onLock }: Props) {
       <div className="top-bar">
         <h1>My passwords</h1>
         <div className="pills">
-          <button className="pill icon" aria-label="Settings" onClick={() => leave(onSettings)}>
-            <GearIcon />
-          </button>
-          <button className="pill" onClick={() => leave(onLock)}>
-            Lock
-          </button>
+          {onSettings && (
+            <button className="pill icon" aria-label="Settings" onClick={() => leave(onSettings)}>
+              <GearIcon />
+            </button>
+          )}
+          {onLock && (
+            <button className="pill" onClick={() => leave(onLock)}>
+              Lock
+            </button>
+          )}
         </div>
       </div>
 

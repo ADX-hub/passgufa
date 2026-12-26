@@ -51,7 +51,18 @@ export class TooLargeError extends Error {
 
 type Change = { op: 'create' | 'update'; id: string; value: VaultValue } | { op: 'delete' | 'restore'; entry: Entry }
 
-const MAX_REQUEST_CHARACTERS = 1_500_000
+interface PartSize {
+  items: number
+  /** Of encrypted text, which pictures have most of. */
+  characters: number
+}
+
+const NORMAL_PART: PartSize = { items: MAX_SAVES, characters: 1_500_000 }
+/**
+ * For imports. The server's free plan allows 10 ms of work per request, and the
+ * work grows with both of these. 200 items at once usually took more than that.
+ */
+export const IMPORT_PART: PartSize = { items: 50, characters: 300_000 }
 const MAX_ATTEMPTS = 5
 
 export type Vault = ReturnType<typeof createVault>
@@ -144,16 +155,16 @@ export function createVault(userId: string, key: CryptoKey, server: VaultServer)
   }
 
   /** For long lists. Each request is all-or-nothing, but the whole is not. */
-  async function commitInParts(changes: Change[]): Promise<void> {
+  async function commitInParts(changes: Change[], part = NORMAL_PART): Promise<void> {
     const sealed = await Promise.all(changes.map(seal))
     let start = 0
     while (start < changes.length) {
       let end = start
       let size = 0
-      while (end < changes.length && end - start < MAX_SAVES) {
+      while (end < changes.length && end - start < part.items) {
         const change = sealed[end]
         size += 'sealed' in change ? change.sealed.ciphertext.length : 0
-        if (end > start && size > MAX_REQUEST_CHARACTERS) break
+        if (end > start && size > part.characters) break
         end++
       }
       await commit(changes.slice(start, end), sealed.slice(start, end))
@@ -313,7 +324,7 @@ export function createVault(userId: string, key: CryptoKey, server: VaultServer)
           const missing = items.filter(({ id }) => !state.entries.has(id))
           if (missing.length === 0) return
           try {
-            return await commitInParts(missing.map((item): Change => ({ op: 'create', ...item })))
+            return await commitInParts(missing.map((item): Change => ({ op: 'create', ...item })), IMPORT_PART)
           } catch (error) {
             // An earlier try may have got through although its answer was lost.
             if (!isConflict(error)) throw error

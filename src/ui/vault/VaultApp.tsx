@@ -28,8 +28,9 @@ interface Props {
   hush: VaultTools['hush']
   /** Leaves Settings. */
   onShow: () => void
-  onSettings: () => void
-  onLock: () => void
+  /** Both left out in the demo. */
+  onSettings?: () => void
+  onLock?: () => void
 }
 
 export function VaultApp({ vault, hidden, menu, say, hush, onShow, onSettings, onLock: lockNow }: Props) {
@@ -60,7 +61,7 @@ export function VaultApp({ vault, hidden, menu, say, hush, onShow, onSettings, o
   const depth = path.length - 1
   const start = useKeyboardStart(`${hidden} ${JSON.stringify(place)}`)
 
-  const onLock = () => (hasUnsaved('undo') ? setAskingUndo(true) : lockNow())
+  const onLock = lockNow && (() => (hasUnsaved('undo') ? setAskingUndo(true) : lockNow()))
   /** For the menu, which can be used from any screen. */
   function leaveTo(action: () => void) {
     if (!hidden) return guardRef.current ? guardRef.current(action) : action()
@@ -178,9 +179,11 @@ export function VaultApp({ vault, hidden, menu, say, hush, onShow, onSettings, o
       <div className="screen home" hidden={hidden}>
         <div className="top-bar">
           <h1>My passwords</h1>
-          <button className="pill" onClick={onLock}>
-            Lock
-          </button>
+          {onLock && (
+            <button className="pill" onClick={onLock}>
+              Lock
+            </button>
+          )}
         </div>
         {problem ? (
           <>
@@ -205,13 +208,15 @@ export function VaultApp({ vault, hidden, menu, say, hush, onShow, onSettings, o
           place={hidden ? null : place}
           onSkip={() => document.getElementById(hidden ? 'settings' : 'vault')?.focus()}
           onOpen={(next) => leaveTo(() => go(next))}
-          onSettings={() =>
-            leaveTo(() => {
-              go(HOME)
-              onSettings()
-            })
+          onSettings={
+            onSettings &&
+            (() =>
+              leaveTo(() => {
+                go(HOME)
+                onSettings()
+              }))
           }
-          onLock={() => leaveTo(onLock)}
+          onLock={onLock && (() => leaveTo(onLock))}
         />
       )}
       <div className="floating">
@@ -221,7 +226,7 @@ export function VaultApp({ vault, hidden, menu, say, hush, onShow, onSettings, o
       <div ref={start} id="vault" className="content" tabIndex={-1} hidden={hidden}>
         {renderPlace()}
       </div>
-      {askingUndo && <LeaveUndoSheet onDiscard={lockNow} onStay={() => setAskingUndo(false)} />}
+      {askingUndo && lockNow && <LeaveUndoSheet onDiscard={lockNow} onStay={() => setAskingUndo(false)} />}
       {question && <ConflictSheet conflict={question.conflict} onChoose={question.answer} />}
     </VaultContext>
   )
