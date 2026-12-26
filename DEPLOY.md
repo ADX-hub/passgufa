@@ -1,6 +1,8 @@
 # Putting PassGufa online
 
-**Status:** nothing is online yet. This was checked against Cloudflare's documentation and version 1.4.0 of its `cf` tool on 26 December 2026. The steps marked ☁ change something online and have not been tried yet.
+**Status:** online since 26 December 2026 at **https://passgufa.gufalabs.workers.dev**, with sign-ups **closed**. It is a demo for fake data only.
+
+The first release followed these steps, with version 1.4.0 of Cloudflare's `cf` tool. [What happened](#what-happened-on-26-december-2026) has the results. The steps marked ☁ change something online. Restoring the database, rolling back, taking the app offline and deleting it have not been tried.
 
 Run every command in PowerShell, in the project folder.
 
@@ -11,7 +13,7 @@ Everything here fits Cloudflare's **Workers Free** plan. On that plan you aren't
 | Free plan limit | What it means here |
 |---|---|
 | 100,000 requests a day | Signing in, loading and saving count. The app's own files don't |
-| 10 ms of processing per request | **The main risk.** Large imports may go over it, so they need testing online |
+| 10 ms of processing per request | **The main risk.** Large imports regularly go over it. None was stopped in testing, but Cloudflare may stop them |
 | 5 million database rows read and 100,000 written a day | Far more than a demo needs |
 | 500 MB per database, 5 GB per account | Far more than a demo needs |
 | 0.5 GB of logs a day, kept for 7 days | Logging stops for the day if this is reached |
@@ -29,10 +31,14 @@ Cloudflare asks for a payment method when you buy something. Its documentation d
 ### 1. Sign in
 
 ```powershell
-npx cf auth login
+npx cf auth login --scopes account:read user:read workers_scripts:write d1:write workers_observability:read
 ```
 
-Opens Cloudflare in your browser and lets the `cf` tool on this computer manage your account. Check that the code shown matches, then approve. Never paste a password, token or secret into a chat.
+Opens Cloudflare in your browser and lets the `cf` tool on this computer use your account. Check that the code shown matches, then approve within 5 minutes, or it expires. Never paste a password, token or secret into a chat.
+
+**Keep the `--scopes` part.** Without it, the tool asks for hundreds of permissions, including billing. These five are enough: read the account, read your user details, change Workers, change D1 databases, and read logs. The Workers and database permissions still cover everything of that kind in the account, not only PassGufa.
+
+The tool may save the sign-in as a readable file on this computer, so sign out when you've finished.
 
 ```powershell
 npx cf auth whoami
@@ -102,7 +108,9 @@ Builds the app and shows what would be sent, without sending it. Look for `SIGN_
 npm run online:first-deploy
 ```
 
-Builds the app, then sends it and the secret to Cloudflare. If you've never used a `workers.dev` address, it asks you to choose one. That name is public, so don't use your real name unless you want to. It then prints the app's address, like `https://passgufa.your-name.workers.dev`.
+Builds the app, then sends it and the secret to Cloudflare, and prints the app's address.
+
+Choose your account's `workers.dev` name in the dashboard first, under **Workers & Pages**, because the tool can't show it. That name is public, so don't use your real name unless you want to. This account's is `gufalabs`.
 
 ```powershell
 Remove-Item .cloudflare/online-secret.json
@@ -126,7 +134,9 @@ npm run online:deploy
 
 ☁ Releases the app with sign-ups **closed**.
 
-To check, open the app and tap **Create an account**.
+To check, open the app and tap **Create an account**. Or open https://passgufa.gufalabs.workers.dev/api/auth/signup, which shows `{"open":false}` when they are closed.
+
+While sign-ups are open, **anyone** with the address can make an account, so close them as soon as you can.
 
 ## Later releases
 
@@ -200,10 +210,46 @@ npx cf d1 delete PASTE-THE-ID-HERE
 npx cf auth logout
 ```
 
-Signs this computer out of Cloudflare. The app stays online.
+Signs this computer out of Cloudflare. The app stays online. `npx cf auth whoami` should then say you're not logged in.
 
 ## Good to know
 
 - **Logs:** Cloudflare keeps request logs for 7 days. They can include visitors' IP addresses and random item IDs, but not vault contents.
-- **Sign-in limits:** Cloudflare's quick limit of 60 requests a minute is approximate and counted separately in each region. The exact limits are in the app's own database.
+- **Sign-in limits:** Cloudflare's quick limit of 60 requests a minute is approximate, counted separately in each region, and a few seconds late. The exact limits are in the app's own database.
 - **Old versions have no address of their own.** `previewUrls: false` makes sure of that. Otherwise an old version with sign-ups open could still be reached.
+
+## What happened on 26 December 2026
+
+1. Put online with sign-ups closed, and checked that new accounts were refused.
+2. Opened sign-ups for testing with fake data, then deleted every test account.
+3. Closed sign-ups again. Three correctly formed sign-ups were refused (`403 sign_ups_closed`), the app showed "Sign-ups are closed" with no form, and the number of accounts didn't change.
+
+Nothing else in the Cloudflare account was changed. No payment card was asked for, and the plan wasn't changed.
+
+### What worked
+
+- Sign-up, sign-in, recovery, export and account deletion. The old password and old recovery key stopped working after recovery.
+- An import of 5,000 items with 60 pictures (4.7 MB), the most a vault can hold, in about 25 seconds.
+- The sixth wrong sign-in or recovery try was refused for about 15 minutes, and pretending to have another address didn't help.
+- The security headers were on every page checked, and requests from another site were refused.
+
+### What to know
+
+- **A full vault takes about 35 seconds to open.**
+- **The quick limit is late.** A burst of 100 requests all got through. Steady requests were refused after about 5 seconds.
+- **Not tested online:** the limit of 5 new accounts an hour from one address. It passes its local tests.
+- One test account was removed directly in the database, because the test script had lost its password.
+
+### Processing time against the 10 ms limit
+
+| Request | Measured | Typical | Highest | Over 10 ms |
+|---|---|---|---|---|
+| Saving, nearly all from large imports | 57 | 15 ms | 43 ms | **49** |
+| Creating an account | 3 | 18 ms | 21 ms | **2** |
+| Loading the vault | 134 | 3 ms | 14 ms | 4 |
+| Starting recovery | 8 | 5 ms | 16 ms | 1 |
+| Signing in | 15 | 6 ms | 12 ms | 1 |
+| Finishing recovery | 1 | 8 ms | 8 ms | 0 |
+| Deleting an account | 2 | 8 ms | 8 ms | 0 |
+
+Every one of these requests finished. Cloudflare may still stop requests that go over, with error 1102. If that happens during an import, **Try again** adds only what's missing. Saving fewer items at a time should help, but hasn't been tried.

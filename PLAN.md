@@ -267,8 +267,8 @@ Done by the same assistant that wrote the code, on the built app with a local da
 ### Still unsolved
 
 1. **Development tool:** `drizzle-kit`, which writes the database files, uses an old `esbuild` with a moderate warning. It affects only that tool's development server, which this project never starts, and it is not in the app. The offered fix is a much older version, so it was left.
-2. **Never tried online:** Cloudflare's real database, rate limiter, visitor addresses and the free plan's 10 ms limit are untested, above all for large imports. Check these before real use.
-3. **Never tried on a real phone:** installing, saving an export file and the Back gesture were tested only in Chrome on a computer.
+2. **Over the free plan's 10 ms limit:** tested online in stage 6. 49 of 57 saves, nearly all from large imports, and 2 of 3 sign-ups went over. None was stopped, but Cloudflare may stop them. Saving fewer items at a time should help.
+3. **No recorded test on a real phone:** installing, saving an export file and the Back gesture were tested only in Chrome on a computer.
 4. **No independent review** of the encryption or the code.
 5. **Built into this design:** the honest limits in section 2, sign-up showing which names are taken, and someone being able to delay another person's sign-in.
 6. **Export files can be guessed at offline** by anyone who has a copy, without any limit on tries. Only a strong passphrase protects them.
@@ -280,4 +280,7 @@ Done by the same assistant that wrote the code, on the built app with a local da
 - **Sign-ups** are closed unless the server setting `SIGN_UPS` is exactly `open`. The server refuses new accounts before reading anything sent, so it says nothing about which names exist. Only the build modes `local-open` and `online-open` open them.
 - **Online builds** need a build mode starting with `online`. All others use a made-up database ID, so a plain `cf deploy` cannot reach the real database.
 - **The sign-up screen** says that this is a demo and not to store real passwords in it.
-- [DEPLOY.md](DEPLOY.md) has the steps, costs, and how to undo a release or go offline.
+- **Online since 26 December 2026** at https://passgufa.gufalabs.workers.dev, with sign-ups closed after testing. Sign-up, sign-in, recovery, sign-in limits, export, a 5,000-item import and account deletion worked with fake data.
+- **The quick limiter reacts late** and let a burst of 100 requests through, so the exact limits in the app's database are the ones to rely on.
+- **The app is now called PassGufa.** The encryption labels, export format and database keep the old name, `password-manager`. Changing the labels or format could make existing vaults and exports unreadable.
+- [DEPLOY.md](DEPLOY.md) has the test results, steps, costs, and how to undo a release or go offline.

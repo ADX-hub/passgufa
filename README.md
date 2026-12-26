@@ -2,7 +2,7 @@
 
 A password manager that runs in the browser and can be installed like an app on a phone or computer. Everything is encrypted on your own device before it is saved, so the server cannot read it.
 
-**Status:** finished for local use with fake data. It has never been deployed, and nobody independent has checked its security. Don't keep real passwords in it yet.
+**Status:** online as a demo at https://passgufa.gufalabs.workers.dev, with sign-ups closed. Nobody independent has checked its security. Use fake data only, and don't keep real passwords in it.
 
 ## What it does
 
@@ -40,6 +40,8 @@ A password manager that runs in the browser and can be installed like an app on 
 - Malware, a harmful browser extension or someone using your unlocked device can see what you see.
 - Clearing the clipboard after 30 seconds may not always work, and clipboard history can keep a copy.
 - Someone could use up the sign-in tries for your username and delay you by up to an hour.
+- A very full vault is slow: with 5,000 items, the most it can hold, it took about 35 seconds to open online.
+- Large imports often go over the free plan's processing limit. None was stopped in testing, but Cloudflare may stop one.
 - An import too big for one request is saved in parts. If the connection drops, some items may be added already. **Try again** adds only the rest.
 - After an account is deleted, Cloudflare's database backups can keep the encrypted data for up to 30 days.
 
