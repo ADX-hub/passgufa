@@ -274,3 +274,10 @@ Done by the same assistant that wrote the code, on the built app with a local da
 6. **Export files can be guessed at offline** by anyone who has a copy, without any limit on tries. Only a strong passphrase protects them.
 7. **Cloudflare settings that rewrite pages** must stay off for this site. The service worker would refuse the changed page, and updates would stop arriving.
 8. **Request logs:** Cloudflare's logs are on in `cloudflare.config.ts`. They can hold visitor addresses and random item IDs, but no vault contents.
+
+## 11. Going online (stage 6)
+
+- **Sign-ups** are closed unless the server setting `SIGN_UPS` is exactly `open`. The server refuses new accounts before reading anything sent, so it says nothing about which names exist. Only the build modes `local-open` and `online-open` open them.
+- **Online builds** need a build mode starting with `online`. All others use a made-up database ID, so a plain `cf deploy` cannot reach the real database.
+- **The sign-up screen** says that this is a demo and not to store real passwords in it.
+- [DEPLOY.md](DEPLOY.md) has the steps, costs, and how to undo a release or go offline.

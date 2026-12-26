@@ -23,6 +23,8 @@ export function explain(error: unknown, wrongDetails = 'Something went wrong. Pl
     }
     case 'identifier_taken':
       return 'That username or phone number is already in use.'
+    case 'sign_ups_closed':
+      return 'Sign-ups are closed.'
     case 'conflict':
       return 'Your account was just changed somewhere else. Lock the app and sign in again.'
     case 'signed_out':

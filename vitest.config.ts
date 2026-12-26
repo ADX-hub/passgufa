@@ -33,6 +33,8 @@ export default defineConfig({
             miniflare: {
               bindings: {
                 SERVER_SECRET: 'fake-secret-for-tests-only-0123456789',
+                // Most tests need new accounts. signUps.test.ts covers the closed setting.
+                SIGN_UPS: 'open',
                 TEST_MIGRATIONS: await readD1Migrations('migrations'),
               },
             },

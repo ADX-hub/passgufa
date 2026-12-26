@@ -1,6 +1,6 @@
 import { and, eq, lte, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
-import type { KdfSettings, LoginResponse, RecoveryStartResponse, Sealed } from '../../shared/api.ts'
+import type { KdfSettings, LoginResponse, RecoveryStartResponse, Sealed, SignUpStatus } from '../../shared/api.ts'
 import { readBody } from '../body.ts'
 import type { AppContext } from '../context.ts'
 import { rateLimits, sessions, users } from '../db/schema.ts'
@@ -36,7 +36,14 @@ auth.post('/params', async (c) => {
   return c.json<KdfSettings>(user ?? { salt: madeUp, memoryKib: 65536, iterations: 3, parallelism: 1 })
 })
 
+/** Only the exact word opens sign-ups, so a missing or misspelt setting keeps them closed. */
+const signUpsOpen = (env: Env): boolean => env.SIGN_UPS === 'open'
+
+auth.get('/signup', (c) => c.json<SignUpStatus>({ open: signUpsOpen(c.env) }))
+
 auth.post('/signup', async (c) => {
+  // First, so that a closed sign-up reads nothing and says nothing about names.
+  if (!signUpsOpen(c.env)) throw new ApiError('sign_ups_closed', 403)
   const { db, ip } = c.var
   const body = await readBody(c, readSignUp)
   const identifier = requireIdentifier(body.identifier)

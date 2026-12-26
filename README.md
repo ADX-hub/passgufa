@@ -10,6 +10,7 @@ A password manager that runs in the browser and can be installed like an app on 
 - **Stores** emails, phone numbers, usernames, passwords, websites, notes and your own fields. Passwords and your own fields stay hidden until you tap Show.
 - **Helps** with search, a password generator and copying.
 - **Locks** when you tap Lock, after 5 minutes without activity, and when the page is reloaded.
+- **Closes sign-ups** unless the server is set to allow them. Existing users can still sign in and recover.
 - **Recovers** a forgotten password with a recovery key, shown once.
 - **Exports and imports** everything as one encrypted file.
 - **Deletes** your account and all of its data for good.
@@ -48,10 +49,10 @@ You need [Node.js](https://nodejs.org) 24.7 or newer. None of these commands tou
 
 1. `npm install` downloads the packages.
 2. `npm run setup:local` makes a local secret and a local database.
-3. `npm run build` builds the app.
+3. `npm run build:open` builds the app with sign-ups open, so you can make a fake account. `npm run build` builds it with sign-ups closed, which is the default.
 4. `npm run preview -- --port 4173 --strictPort` starts it at http://localhost:4173.
 
-While changing the code, `npm run dev` shows changes straight away, but without installing or offline support.
+While changing the code, `npm run dev` shows changes straight away, but without installing or offline support, and with sign-ups closed.
 
 | Command | What it does |
 |---|---|
@@ -61,7 +62,7 @@ While changing the code, `npm run dev` shows changes straight away, but without 
 | `npm run icons` | Rebuilds the bundled brand icons |
 | `npm run app-icons` | Redraws the installed app's icons |
 
-**Don't run `npm run deploy`** or a database command without `--local`: those use your online Cloudflare account.
+**Commands that start with `npm run online:`, and database commands without `--local`, are for your online Cloudflare account.** [DEPLOY.md](DEPLOY.md) explains each one.
 
 ## Where things are
 

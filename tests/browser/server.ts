@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,6 +8,8 @@ import type { TestProject } from 'vitest/node'
 declare module 'vitest' {
   interface ProvidedContext {
     appUrl: string
+    /** The server settings that a build gets when nobody asks for open sign-ups. */
+    ordinaryBuild: { workersDev?: boolean; previewUrls?: boolean; env: Record<string, { value?: string; id?: string }> }
   }
 }
 
@@ -26,6 +28,11 @@ export default async function setup(project: TestProject): Promise<() => Promise
   const run = (args: string[]) => execFileSync(process.execPath, args, { env, stdio: 'pipe' })
   const vite = 'node_modules/vite/bin/vite.js'
   run([vite, 'build'])
+  project.provide(
+    'ordinaryBuild',
+    JSON.parse(readFileSync('.cloudflare/output/v1/workers/default/worker.config.json', 'utf8')),
+  )
+  run([vite, 'build', '--mode', 'local-open'])
   // --local is essential: without it this command changes an online database.
   const cf = ['d1', 'migrations', 'apply', '00000000-0000-4000-8000-000000000000', '--local', '--persist-to', state]
   run(['node_modules/cf/bin/cf', ...cf])

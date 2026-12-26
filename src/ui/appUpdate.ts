@@ -1,9 +1,11 @@
 import { useSyncExternalStore } from 'react'
+import { hasUnsaved } from './unsaved.ts'
 
 // Installing the service worker, and noticing new versions of the app.
 // Nothing here reloads the page unless the user asked for it.
 
 const HOUR = 60 * 60 * 1000
+const SWITCH_MS = 3000
 const listeners = new Set<() => void>()
 let available = false
 let registration: ServiceWorkerRegistration | undefined
@@ -50,10 +52,15 @@ export async function watchForUpdates(): Promise<void> {
 /** Switches to the new version and reloads. Call only when the user asks. */
 export function updateNow(): void {
   const waiting = registration?.waiting
-  const reload = () => location.reload()
+  // The user may have signed in and typed something while waiting.
+  const reload = () => {
+    if (!hasUnsaved()) location.reload()
+  }
   if (!waiting) return reload()
   waiting.addEventListener('statechange', () => waiting.state === 'activated' && reload())
   waiting.postMessage('activate')
+  // If the browser is slow to switch, start again anyway. The offer returns if it is still needed.
+  setTimeout(reload, SWITCH_MS)
 }
 
 function subscribe(listener: () => void): () => void {

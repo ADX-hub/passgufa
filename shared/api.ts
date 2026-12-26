@@ -30,6 +30,10 @@ export interface SignUpRequest extends PasswordKeyData, RecoveryKeyData {
   identifier: string
 }
 
+export interface SignUpStatus {
+  open: boolean
+}
+
 export interface LoginRequest {
   identifier: string
   loginKey: string
@@ -101,6 +105,7 @@ export type ApiErrorCode =
   | 'too_many_tries'
   | 'wrong_details'
   | 'identifier_taken'
+  | 'sign_ups_closed'
   | 'signed_out'
   | 'conflict'
   | 'vault_full'

@@ -9,6 +9,8 @@ class Site {
   release = 1
   /** Pretends a file of the new version did not arrive as it was built. */
   broken = false
+  /** Pretends the browser never switches to the new version. */
+  stuck = false
   private server: Server
   url = ''
 
@@ -36,7 +38,8 @@ class Site {
     if (this.release === 1 || !['/', '/sw.js'].includes(path)) return body
     if (path === '/') return this.page(body.toString())
     const hash = createHash('sha256').update(this.broken ? 'something else' : this.page(this.html)).digest('hex')
-    return body.toString().replace(/(VERSION = ')/, `$1${this.release}`).replace(/("\/": ")[0-9a-f]+/, `$1${hash}`)
+    const code = this.stuck ? body.toString().replace('self.skipWaiting()', 'void 0') : body.toString()
+    return code.replace(/(VERSION = ')/, `$1${this.release}`).replace(/("\/": ")[0-9a-f]+/, `$1${hash}`)
   }
   private html = ''
 
@@ -168,6 +171,17 @@ it('offers an update, and never reloads by itself or over unsaved changes', asyn
   await app.signIn()
   await app.openAccount('Fake section')
   expect(await app.value('Email')).toBe('typed@example.com')
+})
+
+it('does not leave the user waiting if the browser never switches', async () => {
+  site.stuck = true
+  await publish(2)
+  await app.text('Update available').waitFor()
+  await mark()
+  await app.tap('Update')
+  await app.page.waitForFunction(() => !('sameLoad' in window))
+  await app.heading('Welcome back').waitFor()
+  await app.text('Update available').waitFor()
 })
 
 it('keeps the old version if a new one arrives damaged', async () => {

@@ -10,6 +10,7 @@ import type {
   RecoveryStartRequest,
   RecoveryStartResponse,
   SignUpRequest,
+  SignUpStatus,
   VaultChange,
   VaultPage,
 } from '../../shared/api.ts'
@@ -54,6 +55,7 @@ const post = request<unknown>
 
 export const api = {
   params: (identifier: string) => request<KdfSettings>('/auth/params', { identifier }),
+  signUpStatus: () => request<SignUpStatus>('/auth/signup'),
   signUp: (body: SignUpRequest) => post('/auth/signup', body),
   login: (body: LoginRequest) => request<LoginResponse>('/auth/login', body),
   startRecovery: (body: RecoveryStartRequest) => request<RecoveryStartResponse>('/auth/recovery/start', body),

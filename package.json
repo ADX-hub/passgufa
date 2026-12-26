@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "cf workers types && tsc -b && vite build",
+    "build:open": "cf workers types && tsc -b && vite build --mode local-open",
     "types": "cf workers types",
     "lint": "oxlint",
     "test": "vitest run",
@@ -18,7 +19,12 @@
     "icons": "node scripts/make-icons.mjs",
     "app-icons": "node scripts/make-app-icons.mjs",
     "db:generate": "drizzle-kit generate",
-    "deploy": "cf deploy"
+    "online:secret": "node scripts/make-online-secret.mjs",
+    "online:check": "tsc -b && cf deploy --no-provision --mode online --dry-run",
+    "online:first-deploy": "tsc -b && cf deploy --no-provision --mode online --secrets-file .cloudflare/online-secret.json",
+    "online:deploy": "tsc -b && cf deploy --no-provision --mode online",
+    "online:deploy-open": "tsc -b && cf deploy --no-provision --mode online-open",
+    "online:off": "tsc -b && cf deploy --no-provision --mode online-off"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.0",

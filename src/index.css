@@ -112,6 +112,15 @@ p {
   color: var(--muted);
 }
 
+.demo-notice {
+  border-radius: 14px;
+  padding: 12px 16px;
+  background: var(--pill);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+}
+
 .error {
   font-size: 15px;
   font-weight: 500;
